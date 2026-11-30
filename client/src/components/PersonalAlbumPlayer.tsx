@@ -31,7 +31,7 @@ export default function PersonalAlbumPlayer({ brand }: { brand: "papa" | "ai" })
     <section aria-label="Personal album player" className={"rounded-2xl border p-4 text-white sm:p-5 " + (papa ? "border-brand-yellow/40 bg-[#111]" : "border-sky-500/40 bg-[#101e2d]")}>
       <p className={"text-xs font-bold uppercase tracking-widest " + (papa ? "text-brand-yellow" : "text-cyan-300")}>{papa ? "Faith · Fatherhood · Purpose" : "Keep Your Humanity. Think Critically. Use AI Wisely."}</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-bold">Brian Keith Hill’s AI Album of 2026</h2><p className="text-sm text-white/70">16 songs · Free continuous listening</p></div>
+        <div><h2 className="text-xl font-bold">Brian Keith Hill’s AI Album of 2026</h2><p className="text-sm text-white/70">{tracksByTitle.length} songs · Free continuous listening</p></div>
         <button type="button" className={"rounded-full px-5 py-2 font-bold " + (papa ? "bg-brand-yellow text-black" : "bg-cyan-400 text-slate-950")} onClick={() => playTrack(0)}>▶ Listen Free</button>
       </div>
       <label className="mt-3 block text-sm text-white/80" htmlFor={brand + "-album-track"}>Choose a song</label>

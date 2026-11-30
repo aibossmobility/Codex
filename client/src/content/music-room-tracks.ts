@@ -10,12 +10,13 @@ const tracks: ReadonlyArray<readonly [string, keyof typeof albumLyrics, string]>
   ["Dream and Pray 2", "dream-and-pray.m4a", "Lyrics: Brian Hill · Music / arrangement: William Whitley"],
   ["Fathers of Adult Children 1", "foadc-ballad.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
   ["Fathers of Adult Children 2", "foadc-da7743c6.m4a", "Lyrics: Brian Hill · Music / arrangement: William Whitley"],
-  ["God Above 1", "god-above-60e62206.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
-  ["God Above 2", "god-above-f75554a5.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
+  ["You’re Really God Above", "god-above-60e62206.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
+  ["All My Worries Turn Into Faith", "god-above-f75554a5.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
   ["Let the Fruit of My Life Speak", "let-the-fruit-of-my-life-speak-b030c7bf.m4a", "Lyrics: Brian Hill (AI-assisted) · Music / arrangement: Brian Hill & Suno AI"],
   ["More Than You Know", "more-than-you-know-20fac5a1.m4a", "Lyrics: Brian Hill · Music / arrangement: William Whitley"],
   ["Your Purpose Lives On 1", "your-purpose.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
   ["Your Purpose Lives On 2", "purpose-suno.mp3", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
+  ["One Day, One Choice, One Step", "you-are-god-above-b370237f.mp3", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
 ];
 
 export const tracksByTitle = [...tracks].sort(([first], [second]) => first.localeCompare(second, "en", { numeric: true, sensitivity: "base" }));

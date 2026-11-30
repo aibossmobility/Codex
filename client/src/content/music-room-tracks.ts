@@ -14,10 +14,8 @@ const tracks: ReadonlyArray<readonly [string, keyof typeof albumLyrics, string]>
   ["God Above 2", "god-above-f75554a5.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
   ["Let the Fruit of My Life Speak", "let-the-fruit-of-my-life-speak-b030c7bf.m4a", "Lyrics: Brian Hill (AI-assisted) · Music / arrangement: Brian Hill & Suno AI"],
   ["More Than You Know", "more-than-you-know-20fac5a1.m4a", "Lyrics: Brian Hill · Music / arrangement: William Whitley"],
-  ["You Are God Above 3", "you-are-god-above-b370237f.mp3", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
   ["Your Purpose Lives On 1", "your-purpose.m4a", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
   ["Your Purpose Lives On 2", "purpose-suno.mp3", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
-  ["Your Purpose Lives On 3", "purpose-e27fed7f.mp3", "Lyrics: Brian Hill · Music / arrangement: Brian Hill & Suno AI"],
 ];
 
 export const tracksByTitle = [...tracks].sort(([first], [second]) => first.localeCompare(second, "en", { numeric: true, sensitivity: "base" }));

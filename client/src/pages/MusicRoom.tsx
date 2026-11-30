@@ -56,7 +56,7 @@ export default function MusicRoom() {
           <h1 className="max-w-3xl font-serif text-4xl leading-tight sm:text-6xl">Brian Keith Hill’s AI Album of 2026</h1>
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-base text-white">
             <span><strong>Music &amp; arrangements</strong> — William Whitley or Brian Hill with Suno AI, as credited per track</span>
-            <span><strong>Brian Hill</strong> — Lyrics on all 16 recordings</span>
+            <span><strong>Brian Hill</strong> — Lyrics on all {tracksByTitle.length} recordings</span>
           </p>
           <p className="mt-4 max-w-prose leading-relaxed text-white">
             William (Bill) Whitley and Brian Hill share a friendship rooted in music and faith.

@@ -52,6 +52,8 @@ export default function PapaSeoArticlePage({ page }: PapaSeoArticlePageProps) {
 
           <div className="space-y-10 text-gray-300 text-base md:text-lg leading-relaxed">
             {page.slug === "/father-child-estrangement" && <PapaGuideVideo id="PL-05" />}
+            {page.slug === "/papa-framework" && <PapaGuideVideo id="PL-03" />}
+            {page.slug === "/why-adult-children-pull-away" && <PapaGuideVideo id="PL-04" />}
             {page.sections.map((section, index) => (
               <section key={index} className="space-y-4">
                 {section.heading ? (

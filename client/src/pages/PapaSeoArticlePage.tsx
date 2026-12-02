@@ -1,3 +1,4 @@
+import PapaGuideVideo from "@/components/PapaGuideVideo";
 import { Button } from "@/components/ui/button";
 import { SiteLogoStacked } from "@/components/SiteLogo";
 import { PageMeta } from "@/components/PageMeta";
@@ -50,6 +51,7 @@ export default function PapaSeoArticlePage({ page }: PapaSeoArticlePageProps) {
           </header>
 
           <div className="space-y-10 text-gray-300 text-base md:text-lg leading-relaxed">
+            {page.slug === "/father-child-estrangement" && <PapaGuideVideo id="PL-05" />}
             {page.sections.map((section, index) => (
               <section key={index} className="space-y-4">
                 {section.heading ? (

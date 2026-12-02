@@ -1,3 +1,4 @@
+import PapaGuideVideo from "@/components/PapaGuideVideo";
 import { useEffect, useState } from "react";
 import { CurriculumUseNotice } from "@/components/CopyrightNotices";
 import { Link } from "wouter";
@@ -209,6 +210,7 @@ export default function Courses() {
           </div>
         </section>
 
+        <div className="bg-[#f5ead7] px-5 py-2"><PapaGuideVideo id="PL-06" /></div>
         <section
           aria-labelledby="courses-heading"
           className="bg-[#f5ead7] px-5 pb-8 pt-12 sm:px-6 md:pt-16"

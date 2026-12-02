@@ -1,5 +1,10 @@
-type GuideId = "PL-05" | "PL-06" | "PL-07";
+type GuideId = "PL-01" | "PL-02" | "PL-03" | "PL-04" | "PL-05" | "PL-06" | "PL-07";
 const titles: Record<GuideId, string> = {
+  "PL-01": "Welcome to Papa Life",
+  "PL-02": "Fathers of adult children",
+  "PL-03": "Understanding the PAPA framework",
+  "PL-04": "Wrestling the Silence Away",
+
   "PL-05": "Rebuilding trust with your adult child",
   "PL-06": "Exploring our digital courses",
   "PL-07": "Starting your fatherhood journey",

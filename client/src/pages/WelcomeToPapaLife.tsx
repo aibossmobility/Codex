@@ -1,3 +1,4 @@
+import PapaGuideVideo from "@/components/PapaGuideVideo";
 import { HouseTrail } from "./PapaHouse";
 import { PageMeta } from "@/components/PageMeta";
 import { SiteLogo } from "@/components/SiteLogo";
@@ -53,6 +54,7 @@ export default function WelcomeToPapaLife() {
     </div></header>
 
     <main>
+      <div className="container grid gap-5 py-6 md:grid-cols-2"><PapaGuideVideo id="PL-01" /><PapaGuideVideo id="PL-02" /></div>
       <section id="is-this-you" className="scroll-mt-6 py-16 md:py-20"><div className="container"><p className="text-sm font-black uppercase tracking-[.18em] text-[#b33a32]">Does this sound like you?</p><h2 className="mt-3 text-3xl font-extrabold md:text-5xl">You Love Them. You Just Don’t Know What to Do Next.</h2><div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{fitStatements.map(text => <div key={text} className="flex gap-3 rounded-lg border border-[#17231c]/15 bg-white p-5 shadow-sm"><Check className="mt-0.5 h-5 w-5 shrink-0 text-[#145b35]" aria-hidden="true"/><p className="font-semibold leading-relaxed">{text}</p></div>)}</div><p className="mt-8 rounded-lg bg-[#f2c230] p-6 text-lg font-extrabold">If several of these statements describe your life, Brian Keith Hill—founder of Boss Mobility and Papa Life—created this path for fathers like you.</p></div></section>
 
       <section className="bg-[#b33a32] py-16 text-white"><div className="container grid gap-10 lg:grid-cols-[1fr_.8fr]"><div><h2 className="text-4xl font-extrabold">Silence Rarely Heals Itself.</h2><p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/85">Waiting does not make you a bad father. But without new understanding and a different way of showing up, distance can deepen and missed opportunities can become lasting family stories.</p><ul className="mt-6 grid gap-3 sm:grid-cols-2">{stakes.map(x => <li key={x} className="flex gap-3"><Check className="mt-1 h-5 w-5 shrink-0 text-[#f2c230]" />{x}</li>)}</ul></div><blockquote className="rounded-xl bg-[#17231c] p-8 text-2xl font-extrabold leading-relaxed text-[#f2c230]">“The greatest risk is not hearing ‘no.’ The greatest risk is allowing another year to pass without becoming ready.”</blockquote></div></section>

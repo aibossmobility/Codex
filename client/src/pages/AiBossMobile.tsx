@@ -1,3 +1,4 @@
+import OracleResults from "@/components/OracleResults";
 import PersonalAlbumPlayer from "@/components/PersonalAlbumPlayer";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -361,6 +362,7 @@ export default function AiBossMobile() {
             <a href="https://ai.bossmobilelifecoach.com/ai-boss-os" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs text-white/70 underline">Open AI Boss Mobility OS — separate technology dashboard ↗</a>
           </div>
         </section>
+        <OracleResults />
         <PersonalAlbumPlayer brand="papa" />
         <Card className="border-brand-yellow/30 bg-[#111]">
           <CardContent className="space-y-3 p-4 sm:p-5">

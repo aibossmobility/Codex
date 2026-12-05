@@ -6783,6 +6783,32 @@ async function startServer() {
     next();
   };
 
+  const oracleResultsFile = path.join(dbDirectory, "oracle-results-papa.json");
+  app.get("/api/admin/oracle-results", requireAuth, (_req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    try {
+      return res.json({ok:true,snapshot:fs.existsSync(oracleResultsFile)?JSON.parse(fs.readFileSync(oracleResultsFile,"utf8")):null});
+    } catch { return res.status(503).json({ok:false,error:"Results unavailable"}); }
+  });
+  app.post("/api/ai-boss/worker-relay/oracle-results", requireWorkerRelay, (req,res) => {
+    const v = req.body;
+    const fields = ["brand","read_at","latest_report_date","report_entries","evidence_entries","local_qa_passed","local_qa_pending","local_failed"];
+    const counts = v && fields.slice(3).map(k=>v[k]);
+    if (!v || typeof v !== "object" || Array.isArray(v) || Object.keys(v).sort().join(",") !== fields.slice().sort().join(",") ||
+        v.brand !== "papa-life" || typeof v.read_at !== "string" || !Number.isFinite(Date.parse(v.read_at)) || Math.abs(Date.now()-Date.parse(v.read_at))>3600000 ||
+        (v.latest_report_date!==null && (typeof v.latest_report_date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.latest_report_date))) ||
+        !counts.every((n:unknown)=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0&&n<=5000) ||
+        v.evidence_entries>v.report_entries || v.local_qa_passed+v.local_qa_pending+v.local_failed>v.evidence_entries)
+      return res.status(400).json({ok:false,error:"Invalid aggregate"});
+    const temp=oracleResultsFile+"."+process.pid+"."+Date.now()+".tmp";
+    try {
+      fs.writeFileSync(temp,JSON.stringify(v),{mode:0o600,flag:"wx"});
+      fs.renameSync(temp,oracleResultsFile);
+      return res.json({ok:true,snapshot:JSON.parse(fs.readFileSync(oracleResultsFile,"utf8"))});
+    } catch { return res.status(503).json({ok:false,error:"Results not accepted"}); }
+    finally { if(fs.existsSync(temp))fs.unlinkSync(temp); }
+  });
+
   // Mac-initiated outbound-only bridge: never exposes the Mac or allows self-approval.
   app.post("/api/ai-boss/worker-relay/claim", requireWorkerRelay, (_req, res) => {
     try {

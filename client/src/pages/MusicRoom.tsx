@@ -56,7 +56,7 @@ export default function MusicRoom() {
           <h1 className="max-w-3xl font-serif text-4xl leading-tight sm:text-6xl">Brian Keith Hill’s AI Album of 2026</h1>
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-base text-white">
             <span><strong>Music &amp; arrangements</strong> — William Whitley or Brian Hill with Suno AI, as credited per track</span>
-            <span><strong>Brian Hill</strong> — Lyrics on all {tracksByTitle.length} recordings</span>
+            <span><strong>Brian Hill</strong> — Lyrics and credits as verified per recording</span>
           </p>
           <p className="mt-4 max-w-prose leading-relaxed text-white">
             William (Bill) Whitley and Brian Hill share a friendship rooted in music and faith.
@@ -104,60 +104,28 @@ export default function MusicRoom() {
               {status && <p role="status" className="mt-2 text-sm text-[#f3d16d]">{status}</p>}
             </div>
           </div>
-          <ol aria-label="Album tracklist" className="divide-y divide-[#e4e8df] sm:grid sm:grid-cols-2 sm:divide-y-0">
+          <ol id="lyrics" aria-label="Album tracklist with lyrics" className="divide-y divide-[#e4e8df]">
             {tracksByTitle.map(([title, file, credit], index) => (
-              <li key={file} className="min-w-0 sm:border-b sm:border-[#e4e8df]">
-                <button type="button" aria-label={`Play track ${index + 1}: ${title}`} aria-current={currentIndex === index ? "true" : undefined}
-                  onClick={() => playTrack(index)}
-                  className={`flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-[#f3f5ee] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#21472a] ${currentIndex === index ? "bg-[#e4eddf] font-semibold" : ""}`}>
+              <li key={file} className="min-w-0 p-3 sm:p-4">
+                <div className="flex items-start gap-3">
                   <span className="w-6 shrink-0 font-mono text-[#556353]">{trackNumber(index)}</span>
-                  <span className="min-w-0 flex-1"><span className="block">{title}</span><span className="mt-0.5 block text-xs font-normal text-[#556353]">{credit}</span></span>
-                  <span aria-hidden="true" className="shrink-0 text-[#21472a]">{currentIndex === index && isPlaying ? "♫" : "▶"}</span>
-                </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{title}</p>
+                    <p className="text-xs text-[#556353]">{credit}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" aria-current={currentIndex === index ? "true" : undefined} onClick={() => playTrack(index)} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen</button>
+                      <button type="button" aria-expanded={openLyric === index} aria-controls={`lyric-${index}`} onClick={() => setOpenLyric(openLyric === index ? null : index)} className="rounded-full border border-[#c6cbbf] px-3 py-2 text-sm font-semibold text-[#21472a]">Lyrics {openLyric === index ? "▾" : "▸"}</button>
+                    </div>
+                    {openLyric === index && <div id={`lyric-${index}`} className="mt-3 max-w-prose border-l-2 border-[#c6cbbf] pl-4 leading-relaxed">
+                      {file === "more-than-you-know-20fac5a1.m4a" && <a href="https://suno.com/s/F3KLsacmWiM20NEs" className="text-sm underline">Original Suno recording</a>}
+                      {((albumLyrics as Record<string, string>)[file] || "Lyrics not yet available.").split("\n").map((line, lineIndex) => <p key={lineIndex} className="min-h-[0.6em]">{line}</p>)}
+                    </div>}
+                  </div>
+                </div>
               </li>
             ))}
           </ol>
         </div>
-      </section>
-      <section id="lyrics" aria-labelledby="lyrics-heading" className="container max-w-4xl pb-8">
-        <details className="rounded-2xl border border-[#c6cbbf] bg-white shadow-sm">
-          <summary className="cursor-pointer px-5 py-4 text-[#21472a]">
-            <span id="lyrics-heading" className="font-serif text-xl font-bold">Lyrics index</span>
-            <span className="ml-2 text-sm font-normal text-[#556353]">· {tracksByTitle.length} songs</span>
-          </summary>
-          <div className="border-t border-[#e4e8df] px-3 pb-3 sm:px-5">
-            <p className="py-3 text-sm text-[#556353]">Choose a song to read its lyrics or play it in the album player.</p>
-            <ol aria-label="Song lyrics index" className="divide-y divide-[#e4e8df]">
-              {tracksByTitle.map(([title, file, credit], index) => (
-                <li key={file}>
-                  <div className="flex items-center gap-2">
-                    <button type="button" aria-expanded={openLyric === index} aria-controls={`lyric-${index}`}
-                      onClick={() => setOpenLyric(openLyric === index ? null : index)}
-                      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left text-sm font-semibold text-[#21472a]">
-                      <span className="font-mono text-[#556353]">{trackNumber(index)}</span>
-                      <span className="min-w-0 flex-1">{title}</span>
-                      <span aria-hidden="true">{openLyric === index ? "▾" : "▸"}</span>
-                    </button>
-                    <button type="button" aria-label={`Play ${title} from lyrics index`} onClick={() => playTrack(index)}
-                      className="shrink-0 rounded-full border border-[#c6cbbf] px-3 py-2 text-xs font-semibold text-[#21472a] hover:bg-[#e4eddf]">▶ Play</button>
-                  </div>
-                  <div id={`lyric-${index}`} hidden={openLyric !== index} className="mb-4 ml-2 max-w-prose border-l-2 border-[#c6cbbf] pl-4 leading-relaxed">
-                    {openLyric === index && <>
-                      <p className="mb-3 text-sm text-[#556353]">{credit}</p>
-                      {file === "more-than-you-know-20fac5a1.m4a" && <a href="https://suno.com/s/F3KLsacmWiM20NEs" className="text-sm underline">Original Suno recording</a>}
-                      {albumLyrics[file].split("\n").map((line, lineIndex) => {
-                        const section = line.match(/^\[(.*)\]$|^\*\*(.*)\*\*$/);
-                        return section
-                          ? <p key={lineIndex} className="mb-1 mt-4 font-semibold">{section[1] ?? section[2]}</p>
-                          : <p key={lineIndex} className="min-h-[0.6em]">{line}</p>;
-                      })}
-                    </>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </details>
       </section>
       <HouseTrail current="Music Room" />
     </main>

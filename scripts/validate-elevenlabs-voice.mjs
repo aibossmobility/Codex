@@ -7,8 +7,8 @@ const expected = {
   provider: "elevenlabs",
   agentId: process.env.ELEVENLABS_AGENT_ID || "agent_7601kt209ptbe0qrd9b3e4gezyv6",
   agentName: process.env.ELEVENLABS_AGENT_NAME || "Brian Keith Hill",
-  voiceId: process.env.ELEVENLABS_VOICE_ID || "Eo4ci7V2rQPrk0GndhOG",
-  voiceName: process.env.ELEVENLABS_VOICE_NAME || "Brian Keith Hill",
+  voiceId: process.env.ELEVENLABS_VOICE_ID || "BaubaduBrT13aVlmCWQg",
+  voiceName: process.env.ELEVENLABS_VOICE_NAME || "Brian Keith Hill 2",
 };
 
 const apiKey = process.env.ELEVENLABS_API_KEY;

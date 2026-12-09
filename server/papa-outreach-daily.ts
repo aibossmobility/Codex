@@ -175,12 +175,12 @@ export function installPapaOutreachDailyRoutes(app: Express, db: Database, requi
         macLastSeenAt: mac?.last_seen_at || null,
         macDisplayName: mac?.display_name || "Brian's Mac mini",
         macRelayReady: tokenConfigured && ownerConfigured,
-        voiceIdentity: "Brian Keith Hill",
-        selectedVoiceProvider: "HeyGen (owner-selected voice ID)",
-        voiceIdConfigured: Boolean(process.env.PAPA_HEYGEN_VOICE_ID || process.env.BRIAN_HEYGEN_VOICE_ID),
+        voiceIdentity: process.env.ELEVENLABS_VOICE_NAME?.trim() || "Brian Keith Hill 2",
+        selectedVoiceProvider: "ElevenLabs (owner-selected voice ID)",
+        voiceIdConfigured: Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),
         providerVoiceValidated: false,
         elevenLabsAutoStart: false,
-        message: "Mac mini is the primary voice and data connector. A Mac heartbeat is not proof of microphone or Desktop Commander readiness. HeyGen speech rendering is a separate, explicitly invoked service."
+        message: "Mac mini is the primary workflow and data connector. A Mac heartbeat is not proof of microphone or Desktop Commander readiness. Live ElevenLabs speech is a separate, explicitly invoked service."
       });
     } catch {
       res.status(500).json({ ok: false, error: "Mac voice status unavailable" });

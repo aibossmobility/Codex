@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 agent_id="${ELEVENLABS_AGENT_ID:-agent_7601kt209ptbe0qrd9b3e4gezyv6}"
-voice_id="${ELEVENLABS_VOICE_ID:-Eo4ci7V2rQPrk0GndhOG}"
+voice_id="${ELEVENLABS_VOICE_ID:-BaubaduBrT13aVlmCWQg}"
 
 if [[ ! -f .env ]]; then
   touch .env
@@ -49,7 +49,7 @@ upsert_env "ELEVENLABS_API_KEY" "$elevenlabs_api_key"
 upsert_env "ELEVENLABS_AGENT_ID" "$agent_id"
 upsert_env "ELEVENLABS_AGENT_NAME" "Brian Keith Hill"
 upsert_env "ELEVENLABS_VOICE_ID" "$voice_id"
-upsert_env "ELEVENLABS_VOICE_NAME" "Brian Keith Hill"
+upsert_env "ELEVENLABS_VOICE_NAME" "Brian Keith Hill 2"
 
 echo "ElevenLabs settings saved. Backup created at $backup."
 echo "Next run: bash scripts/restart.sh"

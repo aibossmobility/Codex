@@ -27,8 +27,8 @@ If the helper script is not available, edit `/var/www/html/bossmobilelifecoach.c
 ELEVENLABS_API_KEY=PASTE_KEY_HERE
 ELEVENLABS_AGENT_ID=agent_7601kt209ptbe0qrd9b3e4gezyv6
 ELEVENLABS_AGENT_NAME=Brian Keith Hill
-ELEVENLABS_VOICE_ID=Eo4ci7V2rQPrk0GndhOG
-ELEVENLABS_VOICE_NAME=Brian Keith Hill
+ELEVENLABS_VOICE_ID=BaubaduBrT13aVlmCWQg
+ELEVENLABS_VOICE_NAME=Brian Keith Hill 2
 ```
 
 Then run:
@@ -56,8 +56,8 @@ Provider: elevenlabs
 Agent: Brian Keith Hill
 Agent ID: agent_7601kt209ptbe0qrd9b3e4gezyv6
 TTS model: eleven_v3_conversational
-Voice: Brian Keith Hill
-Voice ID: Eo4ci7V2rQPrk0GndhOG
+Voice: Brian Keith Hill 2
+Voice ID: BaubaduBrT13aVlmCWQg
 Voice override: disabled
 ```
 
@@ -68,8 +68,8 @@ The server validates these values on startup and before creating a signed voice 
 The separate HeyGen video-generation tool must use Brian Keith Hill's HeyGen voice:
 
 ```text
-HEYGEN_DEFAULT_VOICE_ID=1d5b92d8097541f881d1be4a061b6559
-BRIAN_HEYGEN_VOICE_ID=1d5b92d8097541f881d1be4a061b6559
+HEYGEN_DEFAULT_VOICE_ID=53073b0063e54225b17046a75978f307
+BRIAN_HEYGEN_VOICE_ID=53073b0063e54225b17046a75978f307
 ```
 
 If a video request passes a different `voice_id`, the request fails instead of falling back to another avatar or provider default.

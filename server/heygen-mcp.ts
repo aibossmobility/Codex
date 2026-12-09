@@ -1,6 +1,6 @@
 const HEYGEN_API = "https://api.heygen.com";
 const BRIAN_HEYGEN_VOICE_ID =
-  process.env.BRIAN_HEYGEN_VOICE_ID?.trim() || "1d5b92d8097541f881d1be4a061b6559";
+  process.env.BRIAN_HEYGEN_VOICE_ID?.trim() || "53073b0063e54225b17046a75978f307";
 
 const BOSSMOBILE_VOICE =
   "Boss Mobile Life Coach / PAPA Life creates teaching content for men navigating fatherhood, purpose, and personal growth. Be warm, authoritative, and conversational — like a mentor coaching a friend. Speak from real-life experience.";

@@ -362,6 +362,20 @@ export default function AiBossMobile() {
             <a href="https://ai.bossmobilelifecoach.com/ai-boss-os" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs text-white/70 underline">Open AI Boss Mobility OS — separate technology dashboard ↗</a>
           </div>
         </section>
+        {mission && (
+          <Card className="mx-auto w-full max-w-sm border-brand-yellow/40 bg-[#151515]">
+            <CardContent className="space-y-2 p-4">
+              <h2 className="font-bold text-brand-yellow">Private communication center</h2>
+              <p className="text-xs text-white/70">Use your authorized business Google account. Google handles call permissions; no call starts automatically.</p>
+              <a className="block rounded-md bg-green-800 px-3 py-2 text-sm font-bold text-white" href="https://meet.google.com/" target="_blank" rel="noopener noreferrer">Open Google Meet · Calls</a>
+              <div className="flex flex-wrap gap-3 text-sm text-brand-yellow">
+                <a href="https://contacts.google.com/" target="_blank" rel="noopener noreferrer">Contacts</a>
+                <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Calendar</a>
+              </div>
+              <p className="text-xs text-white/65">Approved new AI voice: Brian Keith Hill 2. Existing recordings are unchanged.</p>
+            </CardContent>
+          </Card>
+        )}
         <OracleResults />
         <PersonalAlbumPlayer brand="papa" />
         <Card className="border-brand-yellow/30 bg-[#111]">

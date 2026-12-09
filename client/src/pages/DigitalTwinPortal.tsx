@@ -20,6 +20,7 @@ type MacVoiceStatus = {
 export default function DigitalTwinPortal() {
   const [, navigate] = useLocation();
   const [authChecked, setAuthChecked] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [macVoice, setMacVoice] = useState<MacVoiceStatus | null>(null);
   const [statusError, setStatusError] = useState("");
@@ -27,7 +28,7 @@ export default function DigitalTwinPortal() {
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "include" })
       .then(response => response.json())
-      .then(data => { if (!data.ok) navigate("/login"); })
+      .then(data => { if (data.ok === true) setAuthorized(true); else navigate("/login"); })
       .catch(() => navigate("/login"))
       .finally(() => setAuthChecked(true));
   }, [navigate]);
@@ -48,6 +49,8 @@ export default function DigitalTwinPortal() {
     </div>
   );
 
+  if (!authorized) return null;
+
   return (
     <div className="min-h-screen bg-black text-white">
       <header className="border-b border-white/10 bg-black px-3 py-3">
@@ -55,7 +58,7 @@ export default function DigitalTwinPortal() {
           <img src="/images/papa-life-approved-20261016.webp" alt="Papa Life" className="h-9 w-9 rounded-lg bg-white object-contain" />
           <div className="min-w-0 flex-1">
             <h1 className="font-bold">Digital Brian inside Papa Life OS</h1>
-            <p className="text-xs text-gray-400">Mac mini + Desktop Commander first · Brian Keith Hill voice ID</p>
+            <p className="text-xs text-gray-400">Mac mini + Desktop Commander first · Brian Keith Hill 2 approved</p>
           </div>
           <Button size="sm" variant="outline" onClick={() => navigate("/papa-life-os")}>
             <ArrowLeft className="mr-1 h-4 w-4" />Papa Life OS
@@ -64,10 +67,10 @@ export default function DigitalTwinPortal() {
       </header>
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-7">
         <section className="rounded-2xl border border-brand-yellow/40 bg-[#141414] p-5">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><Laptop className="h-5 w-5 text-brand-yellow" /> Primary voice connector: Brian's Mac mini</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><Laptop className="h-5 w-5 text-brand-yellow" /> Primary workflow connector: Brian's Mac mini</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/75">
             Desktop Commander and Papa Life OS handle your Mac-first work and authorized conversation recaps.
-            Your selected Brian Keith Hill HeyGen voice ID is the identity for supported voice playback.
+            Brian Keith Hill 2 is the approved identity for new AI speech. Earlier HeyGen recordings remain unchanged.
             The Mac connection handles the workflow; the voice ID does not authorize access or automatically synthesize speech.
           </p>
           <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -98,18 +101,18 @@ export default function DigitalTwinPortal() {
         <DigitalBrianGuide mode="owner" />
 
         <section className="rounded-2xl border border-white/15 bg-[#111] p-5">
-          <h2 className="text-lg font-bold text-white">Optional secondary voice — manual only</h2>
+          <h2 className="text-lg font-bold text-white">Brian Keith Hill 2 — optional live voice</h2>
           <p className="mt-2 text-sm text-white/70">
-            ElevenLabs is not the primary voice, reporting, or Mac connector. It is available only when you explicitly choose it,
+            ElevenLabs voice is separate from the reporting and Mac connector. Live generation is available only when you explicitly choose it,
             and it may consume credits. It does not connect or approve the Mac worker.
           </p>
           {!voiceOpen ? (
             <Button type="button" variant="outline" className="mt-4 border-white/30 text-white" onClick={() => setVoiceOpen(true)}>
-              <Mic className="mr-2 h-4 w-4" /> Open secondary voice option
+              <Mic className="mr-2 h-4 w-4" /> Open optional live voice
             </Button>
           ) : (
             <div className="mt-4 space-y-3">
-              <Button type="button" variant="outline" onClick={() => setVoiceOpen(false)}>Close secondary voice option</Button>
+              <Button type="button" variant="outline" onClick={() => setVoiceOpen(false)}>Close live voice option</Button>
               <BrianLiveAvatar />
             </div>
           )}

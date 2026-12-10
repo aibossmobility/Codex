@@ -35,6 +35,8 @@ import { syncIntakeSubmissionToCrmLead } from "./sync-intake-to-crm";
 import {
   bossmobileHeygenGuide,
   bossmobileHeygenListAvatars,
+  bossmobileHeygenGetAsset,
+  bossmobileHeygenGetAvatarLook,
   bossmobileHeygenListVoices,
   bossmobileHeygenFetchPage,
   bossmobileHeygenScriptFromPages,
@@ -783,12 +785,22 @@ export const PAPALIFE_MCP_TOOL_DEFINITIONS: PapalifeToolDef[] = [
   },
   {
     name: "bossmobile_heygen_list_avatars",
-    description: "List HeyGen studio avatars and talking photos (your trained faces). GET /v2/avatars.",
+    description: "List HeyGen studio avatars and talking photos (your trained faces). GET /v3/avatars/looks.",
     inputSchema: { type: "object", properties: {} },
   },
   {
+    name: "bossmobile_heygen_get_asset",
+    description: "Resolve a fresh signed asset URL by durable asset ID; never persist the returned URL.",
+    inputSchema: { type: "object", properties: { asset_id: { type: "string" } }, required: ["asset_id"] },
+  },
+  {
+    name: "bossmobile_heygen_get_avatar_look",
+    description: "Read a specific avatar look and its supported_api_engines without rendering.",
+    inputSchema: { type: "object", properties: { look_id: { type: "string" } }, required: ["look_id"] },
+  },
+  {
     name: "bossmobile_heygen_list_voices",
-    description: "List HeyGen AI voices including clones. GET /v2/voices.",
+    description: "List HeyGen AI voices including clones. GET /v3/voices.",
     inputSchema: {
       type: "object",
       properties: {
@@ -843,10 +855,11 @@ export const PAPALIFE_MCP_TOOL_DEFINITIONS: PapalifeToolDef[] = [
   {
     name: "bossmobile_heygen_video_agent",
     description:
-      "Create a video via HeyGen Video Agent v3. Pass the script as prompt. Uses the Brian Keith Hill voice guard; any non-Brian voice_id fails. Requires HEYGEN_API_KEY.",
+      "Create a video via HeyGen Video Agent v3. Pass the script as prompt. Uses the Brian Keith Hill voice guard; any non-Brian voice_id fails. Requires HEYGEN_API_KEY and explicit owner approval of potential charges.",
     inputSchema: {
       type: "object",
       properties: {
+        owner_approved_charges: { type: "boolean", description: "True only after the owner explicitly approves potential HeyGen and voice charges for this request" },
         prompt: { type: "string", description: "Script / prompt for the video (1-10000 chars)" },
         mode: { type: "string", description: "generate (default) or chat" },
         avatar_id: { type: "string", description: "Studio avatar ID (mutually exclusive with talking_photo_id)" },
@@ -1876,6 +1889,12 @@ export async function handlePapalifeTool(
     case "bossmobile_heygen_list_avatars":
       return await bossmobileHeygenListAvatars();
 
+    case "bossmobile_heygen_get_asset":
+      return await bossmobileHeygenGetAsset(String(args.asset_id ?? ""));
+
+    case "bossmobile_heygen_get_avatar_look":
+      return await bossmobileHeygenGetAvatarLook(String(args.look_id ?? ""));
+
     case "bossmobile_heygen_list_voices":
       return await bossmobileHeygenListVoices({
         name_contains: args.name_contains as string | undefined,
@@ -1915,6 +1934,7 @@ export async function handlePapalifeTool(
         callback_id: args.callback_id as string | undefined,
         auto_proceed: args.auto_proceed as boolean | undefined,
         style_id: args.style_id as string | undefined,
+        owner_approved_charges: args.owner_approved_charges === true,
       });
 
     case "bossmobile_heygen_video_status":

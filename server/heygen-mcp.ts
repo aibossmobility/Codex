@@ -66,6 +66,13 @@ After a video is completed:
 | \`HEYGEN_DEFAULT_VOICE_ID\` | Brian Keith Hill voice_id |
 | \`BRIAN_HEYGEN_VOICE_ID\` | Required Brian Keith Hill voice guard |
 
+### December 2026 compatibility
+
+- Persist asset IDs, not signed image URLs. Fetch a fresh URL through the asset lookup tool when needed; image URLs expire after seven days. Recover legacy unsigned URLs using the original asset or source file.
+- Direct avatar video requests must explicitly select a supported engine; use Avatar 6 where already used, or Avatar IV only where required. Check the look's supported_api_engines. Video Agent is a separate endpoint; do not inject a direct-render engine field into it.
+- Existing rendered videos and LiveAvatar are unchanged. Do not regenerate existing videos merely to change the voice. Brian Keith Hill 2 is the approved identity for future speech; verify its HeyGen mapping before any new render.
+- Pricing estimate is read-only but the published documentation currently excludes Video Agent and direct avatar video requests. Never treat an unavailable estimate as zero cost. Video Agent requests require explicit owner approval of potential charges.
+
 ### Security
 
 Never paste API keys into chat or commit them. Use server env only.
@@ -185,6 +192,8 @@ export function bossmobileHeygenGuide() {
     tools: [
       "bossmobile_heygen_guide",
       "bossmobile_heygen_list_avatars",
+      "bossmobile_heygen_get_asset",
+      "bossmobile_heygen_get_avatar_look",
       "bossmobile_heygen_list_voices",
       "bossmobile_heygen_fetch_page",
       "bossmobile_heygen_script_from_pages",
@@ -203,6 +212,22 @@ export function bossmobileHeygenGuide() {
       BRIAN_HEYGEN_VOICE_ID: "required Brian Keith Hill voice guard",
     },
   };
+}
+
+/** Resolve an asset by durable ID; returned URLs are temporary and must not be persisted. */
+export async function bossmobileHeygenGetAsset(assetId: string) {
+  const id = assetId.trim();
+  if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("A HeyGen asset ID, not a URL, is required");
+  const asset = await heygenJson<{ data?: Record<string, unknown> }>(`/v3/assets/${encodeURIComponent(id)}`);
+  return { asset_id: id, asset: asset.data ?? null, hint: "Store the asset ID only. Resolve a fresh signed URL when needed; image URLs expire after seven days." };
+}
+
+/** Read the engine compatibility of a specific avatar look without generating anything. */
+export async function bossmobileHeygenGetAvatarLook(lookId: string) {
+  const id = lookId.trim();
+  if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("A HeyGen avatar look ID is required");
+  const result = await heygenJson<{ data?: Record<string, unknown> }>(`/v3/avatars/looks/${encodeURIComponent(id)}`);
+  return { look_id: id, look: result.data ?? null, hint: "Check supported_api_engines before choosing an explicit engine on direct avatar video requests." };
 }
 
 /** List usable avatar looks. GET /v3/avatars/looks */
@@ -447,7 +472,11 @@ export async function bossmobileHeygenVideoAgent(args: {
   callback_id?: string | null;
   auto_proceed?: boolean;
   style_id?: string | null;
+  owner_approved_charges?: boolean;
 }) {
+  if (args.owner_approved_charges !== true) {
+    throw new Error("HeyGen Video Agent may consume credits; obtain explicit owner approval of potential charges before generating. Pricing estimation for this endpoint is not currently documented as supported.");
+  }
   const key = requireHeygenKey();
   const prompt = args.prompt?.trim();
   if (!prompt || prompt.length < 1) throw new Error("prompt is required");

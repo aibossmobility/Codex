@@ -1,4 +1,5 @@
 import { tracksByTitle } from "../client/src/content/music-room-tracks";
+import musicRoomLyrics from "../client/src/content/music-room-lyrics.json";
 import { renderPapaTopicLinks } from "../shared/papa-topic-links.mjs";
 import { supportGuides } from "../client/src/content/papa-support-guides.json";
 import { installPapaConversationRoutes } from "./papa-conversations";
@@ -3296,7 +3297,7 @@ async function startServer() {
   app.get("/api/music-catalog", (_req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cache-Control", "no-cache");
-    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room" });
+    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", lyrics: { "relief-baritone.m4a": musicRoomLyrics["relief-baritone.m4a"] } });
   });
   app.use(express.json({ limit: "12mb" }));
   registerPapaLiveAvatarRoutes(app);

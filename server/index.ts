@@ -3297,7 +3297,7 @@ async function startServer() {
   app.get("/api/music-catalog", (_req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cache-Control", "no-cache");
-    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", lyrics: { "relief-baritone.m4a": musicRoomLyrics["relief-baritone.m4a"] } });
+    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", lyrics: Object.fromEntries(tracksByTitle.map(([, file]) => [file, (musicRoomLyrics as Record<string, string>)[file] || ""])) });
   });
   app.use(express.json({ limit: "12mb" }));
   registerPapaLiveAvatarRoutes(app);

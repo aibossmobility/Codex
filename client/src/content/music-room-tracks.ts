@@ -66,4 +66,14 @@ const tracks: ReadonlyArray<readonly [string, string, string]> = [
   ],
   ["Relief (Baritone Version)", "relief-baritone.m4a", "Lyrics: Brian Hill · AI-assisted baritone arrangement: Suno AI"]
 ];
-export const tracksByTitle = [...tracks].sort(([a],[b]) => a.localeCompare(b, "en", {numeric:true,sensitivity:"base"}));
+export const alwaysRightThere = {
+  file: "hes-always-right-there.m4a",
+  cover: "https://cdn1.suno.ai/f070540e-ba2b-43c0-868a-dd7e68e58e0e.jpeg",
+  source: "https://suno.com/song/8a64131e-7540-47b9-9afa-2309b8e631a4",
+  stream: "https://d2lwuy8qc234o3.cloudfront.net/1/clip/8a64131e-7540-47b9-9afa-2309b8e631a4.m4a",
+} as const;
+
+export const tracksByTitle = [
+  ...tracks.slice().sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" })),
+  ["He’s Always Right There", alwaysRightThere.file, "Lyrics: Brian Keith Hill · AI-assisted arrangement: Suno AI"] as const,
+];

@@ -1,4 +1,4 @@
-import { tracksByTitle } from "../client/src/content/music-room-tracks";
+import { alwaysRightThere, tracksByTitle } from "../client/src/content/music-room-tracks";
 import musicRoomLyrics from "../client/src/content/music-room-lyrics.json";
 import { renderPapaTopicLinks } from "../shared/papa-topic-links.mjs";
 import { supportGuides } from "../client/src/content/papa-support-guides.json";
@@ -2183,7 +2183,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' https://api.elevenlabs.io https://api.us.elevenlabs.io wss://api.elevenlabs.io wss://api.us.elevenlabs.io https://api.liveavatar.com wss://api.liveavatar.com https://*.livekit.cloud wss://*.livekit.cloud https://cloudflareinsights.com https://in.heycatch.ai https://www.google-analytics.com https://region1.google-analytics.com",
-  "media-src 'self' blob: data: https://ai.bossmobilelifecoach.com",
+  `media-src 'self' blob: data: https://ai.bossmobilelifecoach.com ${alwaysRightThere.stream}`,
   "frame-src 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
@@ -3294,10 +3294,14 @@ async function startServer() {
   server.on("upgrade", proxyElevenLabsVoiceWebSocket);
 
   app.use(securityHeaders);
+  app.get(`/music-room/album-2026/${alwaysRightThere.file}`, (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.redirect(302, alwaysRightThere.stream);
+  });
   app.get("/api/music-catalog", (_req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cache-Control", "no-cache");
-    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", lyrics: Object.fromEntries(tracksByTitle.map(([, file]) => [file, (musicRoomLyrics as Record<string, string>)[file] || ""])) });
+    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", covers: { [alwaysRightThere.file]: alwaysRightThere.cover }, sources: { [alwaysRightThere.file]: alwaysRightThere.source }, lyrics: Object.fromEntries(tracksByTitle.map(([, file]) => [file, (musicRoomLyrics as Record<string, string>)[file] || ""])) });
   });
   app.use(express.json({ limit: "12mb" }));
   registerPapaLiveAvatarRoutes(app);

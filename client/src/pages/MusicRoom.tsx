@@ -4,7 +4,7 @@ import { PageMeta } from "@/components/PageMeta";
 import { SiteLogo } from "@/components/SiteLogo";
 import { HouseTrail } from "./PapaHouse";
 
-import { tracksByTitle } from "@/content/music-room-tracks";
+import { alwaysRightThere, tracksByTitle } from "@/content/music-room-tracks";
 
 export default function MusicRoom() {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -109,6 +109,7 @@ export default function MusicRoom() {
               <li key={file} className="min-w-0 p-3 sm:p-4">
                 <div className="flex items-start gap-3">
                   <span className="w-6 shrink-0 font-mono text-[#556353]">{trackNumber(index)}</span>
+                  {file === alwaysRightThere.file && <img src={alwaysRightThere.cover} alt={`Cover art for ${title}`} width={64} height={64} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{title}</p>
                     <p className="text-xs text-[#556353]">{credit}</p>
@@ -117,6 +118,7 @@ export default function MusicRoom() {
                       <button type="button" aria-expanded={openLyric === index} aria-controls={`lyric-${index}`} onClick={() => setOpenLyric(openLyric === index ? null : index)} className="rounded-full border border-[#c6cbbf] px-3 py-2 text-sm font-semibold text-[#21472a]">Lyrics {openLyric === index ? "▾" : "▸"}</button>
                     </div>
                     {openLyric === index && <div id={`lyric-${index}`} className="mt-3 max-w-prose border-l-2 border-[#c6cbbf] pl-4 leading-relaxed">
+                      {file === alwaysRightThere.file && <a href={alwaysRightThere.source} className="text-sm underline">Original Suno recording</a>}
                       {file === "more-than-you-know-20fac5a1.m4a" && <a href="https://suno.com/s/F3KLsacmWiM20NEs" className="text-sm underline">Original Suno recording</a>}
                       {((albumLyrics as Record<string, string>)[file] || "Lyrics not yet available.").split("\n").map((line, lineIndex) => <p key={lineIndex} className="min-h-[0.6em]">{line}</p>)}
                     </div>}

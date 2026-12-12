@@ -4,7 +4,7 @@ import { PageMeta } from "@/components/PageMeta";
 import { SiteLogo } from "@/components/SiteLogo";
 import { HouseTrail } from "./PapaHouse";
 
-import { alwaysRightThere, tracksByTitle } from "@/content/music-room-tracks";
+import { alwaysRightThere, masterAlbumTracks, tracksByTitle } from "@/content/music-room-tracks";
 
 export default function MusicRoom() {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -73,7 +73,7 @@ export default function MusicRoom() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="album-heading" className="font-serif text-2xl">Listen to the album</h2>
-                <p className="mt-1 text-sm text-[#f3d16d]">{tracksByTitle.length} tracks · Continuous playback</p>
+                <p className="mt-1 text-sm text-[#f3d16d]">{masterAlbumTracks.length} tracks · Track 15 plays on Suno</p>
               </div>
               <button type="button" onClick={() => playTrack(0)} className="rounded-full bg-[#f3d16d] px-5 py-2.5 font-bold text-[#10291e] hover:bg-[#ffe59d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
                 ▶ Play All
@@ -105,7 +105,7 @@ export default function MusicRoom() {
             </div>
           </div>
           <ol id="lyrics" aria-label="Album tracklist with lyrics" className="divide-y divide-[#e4e8df]">
-            {tracksByTitle.map(([title, file, credit], index) => (
+            {masterAlbumTracks.map(([title, file, credit], index) => (
               <li key={file} className="min-w-0 p-3 sm:p-4">
                 <div className="flex items-start gap-3">
                   <span className="w-6 shrink-0 font-mono text-[#556353]">{trackNumber(index)}</span>
@@ -114,11 +114,14 @@ export default function MusicRoom() {
                     <p className="font-semibold">{title}</p>
                     <p className="text-xs text-[#556353]">{credit}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" aria-current={currentIndex === index ? "true" : undefined} onClick={() => playTrack(index)} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen</button>
+                      {file === alwaysRightThere.file ? (
+                        <a href={alwaysRightThere.source} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen on Suno</a>
+                      ) : (
+                        <button type="button" aria-current={currentIndex === index ? "true" : undefined} onClick={() => playTrack(index)} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen</button>
+                      )}
                       <button type="button" aria-expanded={openLyric === index} aria-controls={`lyric-${index}`} onClick={() => setOpenLyric(openLyric === index ? null : index)} className="rounded-full border border-[#c6cbbf] px-3 py-2 text-sm font-semibold text-[#21472a]">Lyrics {openLyric === index ? "▾" : "▸"}</button>
                     </div>
                     {openLyric === index && <div id={`lyric-${index}`} className="mt-3 max-w-prose border-l-2 border-[#c6cbbf] pl-4 leading-relaxed">
-                      {file === alwaysRightThere.file && <a href={alwaysRightThere.source} className="text-sm underline">Original Suno recording</a>}
                       {file === "more-than-you-know-20fac5a1.m4a" && <a href="https://suno.com/s/F3KLsacmWiM20NEs" className="text-sm underline">Original Suno recording</a>}
                       {((albumLyrics as Record<string, string>)[file] || "Lyrics not yet available.").split("\n").map((line, lineIndex) => <p key={lineIndex} className="min-h-[0.6em]">{line}</p>)}
                     </div>}

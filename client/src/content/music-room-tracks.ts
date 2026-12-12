@@ -73,7 +73,10 @@ export const alwaysRightThere = {
   stream: "https://d2lwuy8qc234o3.cloudfront.net/1/clip/8a64131e-7540-47b9-9afa-2309b8e631a4.m4a",
 } as const;
 
-export const tracksByTitle = [
+export const masterAlbumTracks = [
   ...tracks.slice().sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" })),
   ["He’s Always Right There", alwaysRightThere.file, "Lyrics: Brian Keith Hill · AI-assisted arrangement: Suno AI"] as const,
 ];
+
+// Publish track 15 to the shared players only after a playable audio export is hosted.
+export const tracksByTitle = masterAlbumTracks.filter(([, file]) => file !== alwaysRightThere.file);

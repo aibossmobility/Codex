@@ -73,7 +73,7 @@ export default function MusicRoom() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="album-heading" className="font-serif text-2xl">Listen to the album</h2>
-                <p className="mt-1 text-sm text-[#f3d16d]">{masterAlbumTracks.length} tracks · Track 15 plays on Suno</p>
+                <p className="mt-1 text-sm text-[#f3d16d]">{masterAlbumTracks.length} tracks · Free continuous listening</p>
               </div>
               <button type="button" onClick={() => playTrack(0)} className="rounded-full bg-[#f3d16d] px-5 py-2.5 font-bold text-[#10291e] hover:bg-[#ffe59d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
                 ▶ Play All
@@ -114,11 +114,7 @@ export default function MusicRoom() {
                     <p className="font-semibold">{title}</p>
                     <p className="text-xs text-[#556353]">{credit}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {file === alwaysRightThere.file ? (
-                        <a href={alwaysRightThere.source} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen on Suno</a>
-                      ) : (
-                        <button type="button" aria-current={currentIndex === index ? "true" : undefined} onClick={() => playTrack(index)} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen</button>
-                      )}
+                      <button type="button" aria-current={currentIndex === index ? "true" : undefined} onClick={() => playTrack(index)} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen</button>
                       <button type="button" aria-expanded={openLyric === index} aria-controls={`lyric-${index}`} onClick={() => setOpenLyric(openLyric === index ? null : index)} className="rounded-full border border-[#c6cbbf] px-3 py-2 text-sm font-semibold text-[#21472a]">Lyrics {openLyric === index ? "▾" : "▸"}</button>
                     </div>
                     {openLyric === index && <div id={`lyric-${index}`} className="mt-3 max-w-prose border-l-2 border-[#c6cbbf] pl-4 leading-relaxed">

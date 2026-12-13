@@ -78,5 +78,5 @@ export const masterAlbumTracks = [
   ["He’s Always Right There", alwaysRightThere.file, "Lyrics: Brian Keith Hill · AI-assisted arrangement: Suno AI"] as const,
 ];
 
-// Publish track 15 to the shared players only after a playable audio export is hosted.
-export const tracksByTitle = masterAlbumTracks.filter(([, file]) => file !== alwaysRightThere.file);
+// All approved recordings are hosted with the shared album.
+export const tracksByTitle = masterAlbumTracks;

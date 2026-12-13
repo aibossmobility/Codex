@@ -3294,10 +3294,6 @@ async function startServer() {
   server.on("upgrade", proxyElevenLabsVoiceWebSocket);
 
   app.use(securityHeaders);
-  app.get(`/music-room/album-2026/${alwaysRightThere.file}`, (_req, res) => {
-    res.setHeader("Cache-Control", "no-cache");
-    res.redirect(302, alwaysRightThere.stream);
-  });
   app.get("/api/music-catalog", (_req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cache-Control", "no-cache");

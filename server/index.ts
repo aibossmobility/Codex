@@ -7432,6 +7432,14 @@ async function startServer() {
     return next();
   });
 
+  // Keep the shared book preview reachable when an app drops its trailing slash.
+  app.use((req, res, next) => {
+    if ((req.method !== "GET" && req.method !== "HEAD") || req.path !== "/run-your-own-race") return next();
+    const queryAt = req.originalUrl.indexOf("?");
+    const query = queryAt >= 0 ? req.originalUrl.slice(queryAt) : "";
+    return res.redirect(302, "/run-your-own-race/" + query);
+  });
+
   app.use(express.static(staticPath, { redirect: false }));
 
   app.get(["/admin/papa-life-outreach", "/admin/papa-life-outreach/"], (req, res) => {

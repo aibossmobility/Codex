@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import {useEffect, useMemo, useState, useRef} from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -230,6 +230,40 @@ export default function PapaDailyWorkReport() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [listening, setListening] = useState<null | {visits:number;answers:number;requested:number;rows:{source:string;theme:string;note:string;followup_email:string}[]}>(null);
+  const [listeningMessage, setListeningMessage] = useState("");
+  const listeningRequest = useRef(0);
+  useEffect(() => {
+    listeningRequest.current++;
+    setListening(null);
+    setListeningMessage("");
+  }, [date]);
+  async function loadListening() {
+    const request = ++listeningRequest.current;
+    setListening(null);
+    setListeningMessage("Loading the listening pilot…");
+    try {
+      const res = await fetch("/api/admin/papa-listening?day=" + encodeURIComponent(date), { cache:"no-store" });
+      if (request !== listeningRequest.current) return;
+      if (res.status === 401 || res.status === 403) {
+        setListeningMessage("Sign in as the owner to see listening responses."); return;
+      }
+      if (!res.ok) {setListeningMessage("Listening activity is not available.");return;}
+      const result = await res.json();
+      if (request !== listeningRequest.current) return;
+      setListening(result);
+      setFields(prev => ({
+        ...prev,
+        outreach: prev.outreach || result.draft.outreach,
+        pipeline: prev.pipeline || result.draft.pipeline,
+        research: prev.research || result.draft.research,
+      }));
+      setListeningMessage("Added listening activity to empty fields only. Review before saving.");
+    } catch {
+      if (request === listeningRequest.current) setListeningMessage("Listening activity could not be loaded.");
+    }
+  }
+
   const reportMarkdown = useMemo(
     () => buildReportMarkdown(date, fields, outcomes),
     [date, fields, outcomes]
@@ -392,6 +426,24 @@ export default function PapaDailyWorkReport() {
             className="border-2 border-black bg-white px-3 py-1.5 text-sm font-bold text-black"
           />
         </section>
+
+        <details className="mb-6 rounded-lg border border-brand-yellow/40 bg-[#111] p-4 text-white">
+          <summary className="cursor-pointer font-semibold">Fatherhood listening pilot</summary>
+          <p className="my-3 text-sm">View verified page activity and add it to this report. Replies and email addresses stay out of the saved report.</p>
+          <button type="button" onClick={loadListening} className="rounded border border-brand-yellow px-3 py-2 text-sm font-semibold text-brand-yellow">Load listening activity</button>
+          <p className="mt-2 text-sm" role="status">{listeningMessage}</p>
+          {listening && (
+            <div>
+              <p>{listening.visits} visits · {listening.answers} answers · {listening.requested} email requests</p>
+              <ul className="space-y-2">
+                {listening.rows.map((row,i) => <li key={i} className="border-t border-white/20 pt-2">
+                  <strong>{row.source}</strong>{row.theme ? ": " + row.theme : ""}{row.note && <p className="break-words">{row.note}</p>}
+                  {row.followup_email && <p>Email reply requested: <span className="break-all">{row.followup_email}</span></p>}
+                </li>)}
+              </ul>
+            </div>
+          )}
+        </details>
 
         {error && (
           <div className="mb-4 border border-[#e53935] bg-[#2a0f0f] px-4 py-3 text-sm font-semibold text-white">

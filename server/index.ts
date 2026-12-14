@@ -7,6 +7,7 @@ import readingCopy from "../client/src/content/papa-page-reading-copy.json";
 import auditSEO from "../client/src/content/papa-seo-audit-overrides.json";
 import { withPapaPageSchema } from "../shared/papa-structured-data.mjs";
 import { installPapaOutreachDailyRoutes } from "./papa-outreach-daily";
+import { installPapaListeningRoutes } from "./papa-listening-pilot";
 import { installPapaAiBossOwnerSso } from "./papa-ai-boss-sso";
 import { installReviewedDeliveryRoutes } from "./ai-boss-reviewed-delivery-routes";
 import { installGhlDigitalSales } from "./ghl-digital-sales";
@@ -3304,10 +3305,13 @@ async function startServer() {
   app.use("/api/ai", papaAiCors, papaAiRateLimit());
   app.use("/api/health", papaAiCors);
 
+  const configuredAdminSessionSecret = process.env.PAPA_ADMIN_SESSION_SECRET?.trim();
+  const secureAdminSession = Boolean(configuredAdminSessionSecret && configuredAdminSessionSecret.length >= 32);
   app.use(
     session({
       store: new (SQLiteStore as any)({ db: "sessions.db", dir: dbDirectory }),
       secret: "papalife-secret-2026",
+      ...(secureAdminSession ? { secret: configuredAdminSessionSecret! } : {}),
       resave: false,
       saveUninitialized: false,
       cookie: { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true },
@@ -3331,6 +3335,7 @@ async function startServer() {
 
   installPapaConversationRoutes(app, db, requireAuth);
   installPapaOutreachDailyRoutes(app, db, requireAuth);
+  installPapaListeningRoutes(app, db, requireAuth, secureAdminSession);
   installPapaAiBossOwnerSso(app, {
     directory: dbDirectory,
     getAdminById: (id: number) => db.prepare("SELECT id, username, email FROM admin_users WHERE id = ?").get(id) as

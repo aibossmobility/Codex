@@ -62,7 +62,7 @@ export function installPapaListeningRoutes(app: Express, db: Database, requireAu
       res.status(403).json({ok:false}); return;
     }
     const now = Date.now(), key = req.ip || "unknown", bucket = Math.floor(now/60000);
-    if (limits.size > 3000) for (const [id, row] of limits) if (row.bucket !== bucket) limits.delete(id);
+    if (limits.size > 3000) limits.forEach((row, id) => { if (row.bucket !== bucket) limits.delete(id); });
     if (limits.size > 4000 && !limits.has(key)) {res.status(429).json({ok:false});return;}
     const row = limits.get(key);
     const count = row?.bucket === bucket ? row.count + 1 : 1;
@@ -123,7 +123,7 @@ export function installPapaListeningRoutes(app: Express, db: Database, requireAu
       const breakdown=db.prepare("SELECT source,COUNT(*) visits FROM papa_listening_visits WHERE day=? GROUP BY source").all(day) as {source:string;visits:number}[];
       const count=rows.filter(x=>x.theme).length, requested=rows.filter(x=>x.followup_email).length;
       const sources=breakdown.map(x=>`${sourceLabel[x.source]||"Direct"}: ${x.visits}`).join(", ");
-      const themes=[...new Set(rows.map(x=>themeLabel[x.theme]).filter(Boolean))].join("; ");
+      const themes=Array.from(new Set(rows.map(x=>themeLabel[x.theme]).filter(Boolean))).join("; ");
       return res.json({ok:true,visits,answers:count,requested,rows:rows.map(x=>({...x,source:sourceLabel[x.source]||"Direct",theme:themeLabel[x.theme]||""})),draft:{
         outreach:`Papa Life listening page: ${visits} visit(s), ${count} response(s). ${sources||"No source records."} Visits are not conversations.`,
         pipeline:`${requested} person(s) requested email follow-up. No one was contacted automatically.`,

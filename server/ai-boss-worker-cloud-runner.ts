@@ -12,6 +12,11 @@ const APPROVED_HOSTS = new Set([
   "brian-keith-hill.pages.dev",
 ]);
 
+const MAX_URLS = 8;
+// Relay leases last five minutes; reserve one minute for receipt persistence.
+const WORK_BUDGET_MS = 240_000;
+class CloudWorkerBoundError extends Error {}
+
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 function assignmentUrls(project: "papa-life" | "ai-boss-mobility", instruction: string) {
@@ -19,7 +24,11 @@ function assignmentUrls(project: "papa-life" | "ai-boss-mobility", instruction: 
   const urls = found.length
     ? found
     : [project === "papa-life" ? "https://papalifecoach.com/" : "https://ai.bossmobilelifecoach.com/"];
-  return Array.from(new Set(urls)).slice(0, 8).map(raw => {
+  const distinct = Array.from(new Set(urls));
+  if (distinct.length > MAX_URLS) {
+    throw new CloudWorkerBoundError("Assignment exceeds the eight-URL cloud worker limit; no partial completion is allowed.");
+  }
+  return distinct.map(raw => {
     const url = new URL(raw);
     if (url.protocol !== "https:" || !APPROVED_HOSTS.has(url.hostname.toLowerCase())) {
       throw new Error("Cloud worker URL is outside the approved business domains");
@@ -29,15 +38,22 @@ function assignmentUrls(project: "papa-life" | "ai-boss-mobility", instruction: 
   });
 }
 
-async function checkUrl(initial: URL, fetchImpl: FetchLike) {
+function remainingBudget(deadline: number, now: () => number) {
+  const remaining = Math.floor(deadline - now());
+  if (remaining <= 0) throw new CloudWorkerBoundError("Cloud execution reached its safe time budget before all checks completed.");
+  return remaining;
+}
+
+async function checkUrl(initial: URL, fetchImpl: FetchLike, deadline: number, now: () => number) {
   let current = initial;
   for (let redirects = 0; redirects <= 4; redirects++) {
     const response = await fetchImpl(current, {
       method: "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(Math.min(12_000, remainingBudget(deadline, now))),
       headers: { "user-agent": "PapaLifeCloudWorker/1.0 read-only-audit" },
     });
+    remainingBudget(deadline, now);
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       if (!location) return { url: current.toString(), status: response.status };
@@ -63,7 +79,9 @@ async function checkUrl(initial: URL, fetchImpl: FetchLike) {
 export async function runCloudWorkerOnce(
   db: BetterSqliteDatabase,
   fetchImpl: FetchLike = fetch,
+  now: () => number = () => performance.now(),
 ) {
+  const deadline = now() + WORK_BUDGET_MS;
   const claim = claimApprovedWorkerAssignment(db);
   if (!claim) return { status: "empty" as const };
 
@@ -81,8 +99,23 @@ export async function runCloudWorkerOnce(
   }
 
   const checks = [];
-  for (const url of assignmentUrls(claim.project, claim.instruction)) {
-    checks.push(await checkUrl(url, fetchImpl));
+  try {
+    for (const url of assignmentUrls(claim.project, claim.instruction)) {
+      checks.push(await checkUrl(url, fetchImpl, deadline, now));
+    }
+    remainingBudget(deadline, now);
+  } catch (error) {
+    if (!(error instanceof CloudWorkerBoundError) && now() < deadline) throw error;
+    const result = reportWorkerResult(db, claim.action_id, {
+      lease: claim.lease,
+      project: claim.project,
+      role: claim.role,
+      read_only: true,
+      outcome: "blocked",
+      explanation: error instanceof CloudWorkerBoundError ? error.message : "Cloud execution reached its safe time budget before all checks completed.",
+      next_step: "Split the approved request into smaller read-only assignments; do not mark the incomplete scope as completed.",
+    });
+    return { status: "blocked" as const, action_id: claim.action_id, result };
   }
   const result = reportWorkerResult(db, claim.action_id, {
     lease: claim.lease,

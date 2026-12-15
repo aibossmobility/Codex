@@ -19,7 +19,7 @@ function assignmentUrls(project: "papa-life" | "ai-boss-mobility", instruction: 
   const urls = found.length
     ? found
     : [project === "papa-life" ? "https://papalifecoach.com/" : "https://ai.bossmobilelifecoach.com/"];
-  return [...new Set(urls)].slice(0, 8).map(raw => {
+  return Array.from(new Set(urls)).slice(0, 8).map(raw => {
     const url = new URL(raw);
     if (url.protocol !== "https:" || !APPROVED_HOSTS.has(url.hostname.toLowerCase())) {
       throw new Error("Cloud worker URL is outside the approved business domains");

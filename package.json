@@ -13,7 +13,7 @@
     "test:human-impact": "node --import tsx server/human-impact-store.test.ts",
     "test:executive-memory": "node --import tsx server/executive-memory-store.test.ts",
     "test:action-queue": "node --import tsx server/executive-action-queue-store.test.ts",
-    "test:worker-assignments": "node --import tsx server/ai-boss-worker-assignments.test.ts && node --import tsx server/ai-boss-worker-assignment-http.test.ts",
+    "test:worker-assignments": "node --import tsx server/ai-boss-worker-assignments.test.ts && node --import tsx server/ai-boss-worker-assignment-http.test.ts && node --import tsx server/ai-boss-worker-relay.test.ts && node --import tsx server/ai-boss-worker-cloud-runner.test.ts",
     "check:voice": "node scripts/validate-elevenlabs-voice.mjs",
     "format": "prettier --write .",
     "sync:papa-ai-promos": "node scripts/sync-papa-ai-promos.mjs",

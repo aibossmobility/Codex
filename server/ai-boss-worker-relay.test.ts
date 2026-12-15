@@ -29,16 +29,10 @@ assert.equal(done.status,"completed");
 assert.equal(claimApprovedWorkerAssignment(db),null);
 assert.equal((db.prepare("select count(*) as count from executive_actions").get() as any).count,1);
 const ghlRequest={project:"papa-life",role:"ghl-customer-service",instruction:"Review Papa Life customer follow-up issue without changing records.",request_id:randomUUID()};
-const ghlQueued=queueWorkerAssignment(db,ghlRequest);
-assert.equal(claimApprovedWorkerAssignment(db),null,"new unapproved GHL tasks never reach Mac");
-decideExecutiveAction(db,Number(ghlQueued.id),{decision:"approve",note:"Owner approved isolated GHL test"});
-const ghlClaim=claimApprovedWorkerAssignment(db)!;
-assert.equal(ghlClaim.role,"ghl-customer-service");
-assert.equal(ghlClaim.project,"papa-life");
-assert.equal(reportWorkerResult(db,Number(ghlQueued.id),{
-  lease:ghlClaim.lease,project:"papa-life",role:"ghl-customer-service",read_only:true,
-  outcome:"blocked",explanation:"No authenticated customer-service record could be accessed or changed by this review-only worker.",
-  next_step:"Authorize a specifically scoped GHL record lookup before requesting this result again."
-}).status,"failed");
+assert.throws(
+  ()=>queueWorkerAssignment(db,ghlRequest),
+  /only verify read-only website HTTP checks/,
+  "unsupported customer-service work is rejected before it reaches any relay"
+);
 db.close();
 console.log("Cloud worker relay: 1 approval gated claim; lease protection; verified result; no duplicate");

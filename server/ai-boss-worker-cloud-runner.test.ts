@@ -48,7 +48,7 @@ assert.equal((await runCloudWorkerOnce(db, transientThenSuccess)).status, "empty
 // Oversized scopes must fail honestly without making any partial HTTP requests.
 const oversized = queueWorkerAssignment(db, {
   ...request,
-  instruction: "Check " + Array.from({ length: 9 }, (_, i) => "https://papalifecoach.com/test-" + i).join(" "),
+  instruction: "Check website links: " + Array.from({ length: 9 }, (_, i) => "https://papalifecoach.com/test-" + i).join(" "),
   request_id: randomUUID(),
 });
 decideExecutiveAction(db, Number(oversized.id), {
@@ -66,7 +66,7 @@ assert.notEqual((db.prepare("SELECT status FROM executive_actions WHERE id=?").g
 // Simulated total-budget exhaustion stops remaining checks and cannot report partial success.
 const slow = queueWorkerAssignment(db, {
   ...request,
-  instruction: "Check https://papalifecoach.com/first and https://papalifecoach.com/second",
+  instruction: "Check website links: https://papalifecoach.com/first and https://papalifecoach.com/second",
   request_id: randomUUID(),
 });
 decideExecutiveAction(db, Number(slow.id), {

@@ -45,6 +45,45 @@ assert.equal((db.prepare("SELECT count(*) AS count FROM executive_actions").get(
   "retry did not create a duplicate action");
 assert.equal((await runCloudWorkerOnce(db, transientThenSuccess)).status, "empty",
   "completed work is never reclaimed");
+// Oversized scopes must fail honestly without making any partial HTTP requests.
+const oversized = queueWorkerAssignment(db, {
+  ...request,
+  instruction: "Check website links: " + Array.from({ length: 9 }, (_, i) => "https://papalifecoach.com/test-" + i).join(" "),
+  request_id: randomUUID(),
+});
+decideExecutiveAction(db, Number(oversized.id), {
+  decision: "approve", note: "Synthetic oversized scope check",
+});
+let oversizedFetches = 0;
+const rejected = await runCloudWorkerOnce(db, async () => {
+  oversizedFetches++;
+  return new Response("ok", { status: 200 });
+});
+assert.equal(rejected.status, "blocked");
+assert.equal(oversizedFetches, 0);
+assert.notEqual((db.prepare("SELECT status FROM executive_actions WHERE id=?").get(oversized.id) as any).status, "completed");
+
+// Simulated total-budget exhaustion stops remaining checks and cannot report partial success.
+const slow = queueWorkerAssignment(db, {
+  ...request,
+  instruction: "Check website links: https://papalifecoach.com/first and https://papalifecoach.com/second",
+  request_id: randomUUID(),
+});
+decideExecutiveAction(db, Number(slow.id), {
+  decision: "approve", note: "Synthetic time budget test",
+});
+let clock = 0;
+let slowFetches = 0;
+const exhausted = await runCloudWorkerOnce(db, async () => {
+  slowFetches++;
+  clock = 240_001;
+  return new Response("ok", { status: 200 });
+}, () => clock);
+assert.equal(exhausted.status, "blocked");
+assert.equal(slowFetches, 1);
+assert.notEqual((db.prepare("SELECT status FROM executive_actions WHERE id=?").get(slow.id) as any).status, "completed");
+assert.equal((await runCloudWorkerOnce(db, transientThenSuccess)).status, "empty");
+
 db.close();
 
 console.log("Cloud worker: Mac-independent read-only handoff; forced failure/lease retry; no duplicate");

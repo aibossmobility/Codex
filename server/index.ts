@@ -3298,7 +3298,7 @@ async function startServer() {
   app.get("/api/music-catalog", (_req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cache-Control", "no-cache");
-    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", covers: { [alwaysRightThere.file]: alwaysRightThere.cover }, sources: { [alwaysRightThere.file]: alwaysRightThere.source }, lyrics: Object.fromEntries(tracksByTitle.map(([, file]) => [file, (musicRoomLyrics as Record<string, string>)[file] || ""])) });
+    res.json({ version: 1, tracks: tracksByTitle, audioBase: "https://papalifecoach.com/music-room/album-2026/", musicRoom: "https://papalifecoach.com/music-room", covers: { [alwaysRightThere.file]: alwaysRightThere.cover }, sources: { [alwaysRightThere.file]: alwaysRightThere.source, "in-more-ways-than-one.mp3": "https://suno.com/song/d55fc1aa-cb5c-4e98-95e4-d0217330f3df", "whats-god-calling-you-to-risk.mp3": "https://suno.com/song/aa381697-5bfd-432f-addc-46ee557fb88c" }, lyrics: Object.fromEntries(tracksByTitle.map(([, file]) => [file, (musicRoomLyrics as Record<string, string>)[file] || ""])) });
   });
   app.use(express.json({ limit: "12mb" }));
   registerPapaLiveAvatarRoutes(app);

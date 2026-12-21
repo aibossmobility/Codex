@@ -64,7 +64,9 @@ const tracks: ReadonlyArray<readonly [string, string, string]> = [
     "new-04.m4a",
     "Credits pending verification"
   ],
-  ["Relief (Baritone Version)", "relief-baritone.m4a", "Lyrics: Brian Hill · AI-assisted baritone arrangement: Suno AI"]
+  ["Relief (Baritone Version)", "relief-baritone.m4a", "Lyrics: Brian Hill · AI-assisted baritone arrangement: Suno AI"],
+  ["In More Ways Than One", "in-more-ways-than-one.mp3", "Credits pending verification"],
+  ["What's God Calling You to Risk?", "whats-god-calling-you-to-risk.mp3", "Credits pending verification"]
 ];
 export const alwaysRightThere = {
   file: "hes-always-right-there.m4a",

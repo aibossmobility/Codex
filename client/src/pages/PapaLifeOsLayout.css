@@ -1,0 +1,189 @@
+/* Local layout only: Papa Life OS's private home, not the public site,
+   AI Boss Mobility OS, auth checks, data sources, or dashboard actions. */
+.papa-os-layout {
+  --papa-os-max: 1200px;
+  --papa-os-gutter: 40px;
+  --papa-os-gap: 24px;
+  --papa-os-pad: 24px;
+  --papa-os-section: 48px;
+}
+.papa-os-layout > header {
+  padding-inline: var(--papa-os-gutter);
+}
+.papa-os-layout > header > div {
+  max-width: 1390px;
+  gap: 12px 16px;
+}
+.papa-os-layout > header > div > img {
+  flex-shrink: 0;
+}
+.papa-os-layout > header > div > div {
+  min-width: 0;
+}
+.papa-os-layout > header > div > div:last-child {
+  gap: 8px;
+}
+.papa-os-layout .papa-os-main {
+  width: 100%;
+  max-width: var(--papa-os-max);
+  padding: var(--papa-os-section) var(--papa-os-gutter) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--papa-os-gap);
+}
+.papa-os-layout .papa-os-main > * {
+  min-width: 0;
+  margin-block: 0;
+}
+.papa-os-layout .papa-os-main > [data-slot="card"] {
+  gap: 0;
+  padding-block: 0;
+  border-radius: 18px;
+}
+.papa-os-layout .papa-os-main > [data-slot="card"] > [data-slot="card-header"] {
+  padding: var(--papa-os-pad) var(--papa-os-pad) 0;
+  gap: 10px;
+}
+.papa-os-layout .papa-os-main > [data-slot="card"] > [data-slot="card-content"] {
+  padding: var(--papa-os-pad);
+}
+.papa-os-layout .papa-os-main > [data-slot="card"] > [data-slot="card-header"] + [data-slot="card-content"] {
+  padding-top: 16px;
+}
+.papa-os-layout [data-slot="card-title"] {
+  line-height: 1.35;
+}
+.papa-os-layout .papa-os-main > [data-slot="card"].max-w-sm {
+  max-width: none;
+}
+.papa-os-layout .papa-os-main > [data-slot="card"].max-w-sm a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.papa-os-layout .papa-os-main > [data-slot="card"] > [data-slot="card-content"] > .grid {
+  gap: 16px;
+}
+.papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+  align-items: stretch;
+}
+.papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] > div:first-child {
+  display: grid;
+  align-items: center;
+  padding: var(--papa-os-pad);
+}
+.papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] > div:last-child {
+  padding: 32px;
+  min-width: 0;
+  align-self: center;
+}
+.papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] p:not(:first-child) {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.papa-os-layout section[aria-label="Oracle executive results"],
+.papa-os-layout section[aria-label="Personal album player"],
+.papa-os-layout #read-aloud {
+  padding: var(--papa-os-pad);
+}
+.papa-os-layout section[aria-label="Oracle executive results"] > .grid {
+  gap: 16px;
+}
+.papa-os-layout section[aria-label="Oracle executive results"] > .grid > div {
+  padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.papa-os-layout .papa-os-status-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: var(--papa-os-gap);
+}
+.papa-os-layout .papa-os-status-grid > div,
+.papa-os-layout .papa-os-quick-links > button {
+  padding: 20px;
+  min-width: 0;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.papa-os-layout .papa-os-quick-links {
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: var(--papa-os-gap);
+}
+.papa-os-layout .papa-os-main a {
+  overflow-wrap: anywhere;
+}
+.papa-os-layout button:not([aria-label="Refresh"]),
+.papa-os-layout .papa-os-main select {
+  min-height: 44px;
+}
+.papa-os-layout button {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+.papa-os-layout > header button[aria-label="Refresh"] {
+  min-width: 44px;
+  min-height: 44px;
+}
+.papa-os-layout #papa-capture,
+.papa-os-layout #papa-read-aloud {
+  scroll-margin-top: 100px;
+}
+@media(max-width: 1023px) {
+  .papa-os-layout {--papa-os-gutter: 28px;}
+  .papa-os-layout .papa-os-quick-links {grid-template-columns: repeat(3,minmax(0,1fr));}
+}
+@media(max-width: 767px) {
+  .papa-os-layout {
+    --papa-os-gutter: 20px;
+    --papa-os-gap: 20px;
+    --papa-os-pad: 20px;
+    --papa-os-section: 32px;
+  }
+  .papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] {
+    grid-template-columns: 1fr;
+  }
+  .papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] > div:last-child {
+    padding: var(--papa-os-pad);
+  }
+  .papa-os-layout .papa-os-main > section[aria-label="Papa Life brand banner"] img {
+    max-height: 180px;
+  }
+  .papa-os-layout .papa-os-status-grid,
+  .papa-os-layout .papa-os-quick-links {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 14px;
+  }
+  .papa-os-layout .papa-os-status-grid > div,
+  .papa-os-layout .papa-os-quick-links > button {
+    padding: 16px;
+  }
+  .papa-os-layout #papa-capture,
+  .papa-os-layout #papa-read-aloud {
+    scroll-margin-top: 160px;
+  }
+}
+@media(max-width: 480px) {
+  .papa-os-layout > header > div > div:last-child {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .papa-os-layout > header > div > div:last-child > button {
+    flex: 1 1 auto;
+  }
+  .papa-os-layout > header > div > div:last-child > button[aria-label="Refresh"] {
+    flex: 0 0 44px;
+  }
+  .papa-os-layout section[aria-label="Oracle executive results"] > .grid {
+    gap: 12px;
+  }
+  .papa-os-layout section[aria-label="Oracle executive results"] > .grid > div {
+    padding: 12px;
+  }
+  .papa-os-layout .papa-os-quick-links {
+    grid-template-columns: 1fr;
+  }
+}

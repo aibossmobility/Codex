@@ -24,7 +24,7 @@ function FamilyGuidancePage({ audience }: { audience: Audience }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#fff9ec] text-[#17231c]">
+    <div className="papa-public-spacing papa-spacing-familyguidance min-h-screen bg-[#fff9ec] text-[#17231c]">
       <PageMeta title={guide.pageTitle} description={guide.description}
         jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage",
           mainEntity: guide.questions.map(({question, answer}) => ({

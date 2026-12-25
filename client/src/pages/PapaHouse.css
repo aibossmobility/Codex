@@ -239,3 +239,11 @@
 @media(min-width:1280px){
   .papa-house-home > nav > div:first-child > div.hidden{gap:14px}
 }
+/* The desktop logo subtitle must wrap inside its own brand column, never
+   paint across the adjacent navigation labels. Keep mobile unchanged. */
+@media(min-width:1280px){
+  .papa-house-home > nav > div:first-child > a:first-child > div > span > span:last-child{
+    white-space:normal;
+    overflow-wrap:normal;
+  }
+}

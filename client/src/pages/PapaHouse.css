@@ -134,3 +134,116 @@
     margin-top: 1rem;
   }
 }
+
+/* Ploy-inspired spacing rhythm, scoped only to public Papa Life layouts.
+   Preserve the existing house's photography, visual identity, content and controls. */
+.papa-house-home,.papa-house-page,.papa-public-spacing {
+  --papa-content-width: 1200px;
+  --papa-content-gutter: 40px;
+  --papa-header-gutter: 48px;
+  --papa-section-space: 70px;
+  --papa-card-gap: 24px;
+  --papa-hero-top: 76px;
+  --papa-hero-bottom: 48px;
+}
+.papa-house-home .container,.papa-public-spacing .container {
+  max-width:var(--papa-content-width);
+  padding-inline:var(--papa-content-gutter);
+}
+.papa-house-home > nav > .container,.papa-public-spacing > nav > .container,
+.papa-public-spacing > header:not(#available-products) > .container {
+  max-width:1390px;
+  padding-inline:var(--papa-header-gutter);
+}
+.papa-house-header-inner {
+  max-width:1390px;
+  padding-inline:var(--papa-header-gutter);
+}
+.papa-house-trail-inner {max-width:1200px;padding-inline:clamp(20px,4vw,40px)}
+.papa-house-home > section:not(.papa-house-outdoor-hero),
+.papa-house-home > main > section,
+.papa-spacing-shop > section:not(:first-of-type),
+.papa-spacing-shop > main,
+.papa-spacing-courses > main > section:not(:first-of-type),
+.papa-spacing-familyguidance > main > section:not([aria-label="Choose your perspective"]) {
+  padding-block:var(--papa-section-space);
+}
+.papa-house-outdoor-inner,.papa-house-hall-content {
+  max-width:var(--papa-content-width);
+  padding:var(--papa-hero-top) var(--papa-content-gutter) var(--papa-hero-bottom);
+}
+.papa-house-outdoor-inner h1,.papa-house-hall-content h1{max-width:730px}
+.papa-house-outdoor-inner > p:not(.text-sm),.papa-house-hall-content p{
+  max-width:620px;
+  font-size:19px;
+  line-height:1.65;
+}
+.papa-house-outdoor-inner > p.text-sm{font-size:14px;line-height:1.6}
+.papa-house-outdoor-actions{gap:16px;margin-top:30px}
+.papa-house-room-selection,.papa-house-ethos,.papa-house-room-doors {
+  padding:var(--papa-section-space) var(--papa-content-gutter);
+}
+.papa-house-room-intro{max-width:730px;margin-bottom:36px}
+.papa-house-room-grid{max-width:var(--papa-content-width);gap:var(--papa-card-gap)}
+.papa-house-room-card{border-radius:18px}
+.papa-house-room-copy{padding:22px}
+.papa-house-nearby{gap:var(--papa-card-gap)}
+.papa-house-detail-content{padding:var(--papa-section-space) var(--papa-content-gutter)}
+.papa-house-detail-actions{margin-top:30px;gap:16px}
+.papa-spacing-shop > header > .container{
+  padding-block:var(--papa-hero-top) var(--papa-hero-bottom);
+}
+.papa-spacing-shop > header p:not(.text-xs):not(.text-sm){max-width:730px;line-height:1.65}
+.papa-spacing-shop #shop-catalog-results{gap:var(--papa-card-gap)}
+/* The house cards retain their existing room imagery, with a vertical 4-up
+   presentation at generous desktop widths and room for readable titles. */
+@media(min-width:1100px) {
+  .papa-house-room-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .papa-house-room-grid .papa-house-room-card{display:flex;flex-direction:column;min-height:0}
+  .papa-house-room-grid .papa-house-room-photo{width:100%;aspect-ratio:1.55}
+  .papa-house-room-grid .papa-house-room-copy{width:100%;flex:1;justify-content:flex-start}
+  .papa-house-room-grid .papa-house-room-copy h3{font-size:1.65rem;margin-block:10px 16px}
+}
+@media(min-width:721px) and (max-width:1099px){
+  .papa-house-room-grid .papa-house-room-card{min-height:280px}
+  .papa-house-room-grid .papa-house-room-copy{padding:18px}
+}
+@media (max-width:720px) {
+  .papa-house-home,.papa-house-page,.papa-public-spacing{
+    --papa-content-gutter:20px;
+    --papa-header-gutter:20px;
+    --papa-section-space:48px;
+    --papa-card-gap:20px;
+    --papa-hero-top:54px;
+    --papa-hero-bottom:35px;
+  }
+  .papa-house-outdoor-inner{min-height:auto}
+  .papa-house-outdoor-inner > p:not(.text-sm),.papa-house-hall-content p{font-size:17px}
+  .papa-house-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .papa-house-room-grid .papa-house-room-card{flex-direction:column;min-height:0}
+  .papa-house-room-grid .papa-house-room-photo{width:100%;aspect-ratio:1.55}
+  .papa-house-room-grid .papa-house-room-copy{width:100%;padding:18px}
+  .papa-house-room-grid .papa-house-room-copy h3{font-size:1.5rem;margin-block:10px 16px}
+}
+@media(max-width:420px){
+  .papa-house-room-grid{grid-template-columns:1fr}
+  .papa-house-room-grid .papa-house-room-photo{aspect-ratio:1.8}
+}
+/* Keep the long navigation usable at intermediate widths without squeezing
+   labels into the new page gutters. Existing mobile menu remains unchanged. */
+@media (min-width:1024px) and (max-width:1279px) {
+  .papa-house-home > nav > div:first-child > div.hidden{display:none}
+  .papa-house-home > nav > div:first-child > button{display:flex}
+  .papa-house-home > nav > div:nth-child(2){display:block}
+}
+@media(min-width:1280px){
+  .papa-house-home > nav > div:first-child > div.hidden{gap:14px}
+}
+/* The desktop logo subtitle must wrap inside its own brand column, never
+   paint across the adjacent navigation labels. Keep mobile unchanged. */
+@media(min-width:1280px){
+  .papa-house-home > nav > div:first-child > a:first-child > div > span > span:last-child{
+    white-space:normal;
+    overflow-wrap:normal;
+  }
+}

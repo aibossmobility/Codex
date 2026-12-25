@@ -95,7 +95,7 @@ export default function Shop() {
   const visible = useMemo(() => offers.filter((offer) => filter === "all" || offer.format === filter), [offers, filter]);
 
   return (
-    <div className="min-h-screen bg-[#f4dea0] text-[#17231c]">
+    <div className="papa-public-spacing papa-spacing-shop min-h-screen bg-[#f4dea0] text-[#17231c]">
       <PageMeta title="Papa Life Products — Explore Self-Paced Courses" description="A welcoming place for fathers of adult children to discover original Papa Life videos, audio lessons, and written resources for rebuilding trust and connection." />
       <nav className="border-b border-[#17231c]/20 bg-[#f2c230]">
         <div className="container flex min-h-20 flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">

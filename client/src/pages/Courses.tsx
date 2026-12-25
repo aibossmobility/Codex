@@ -88,7 +88,7 @@ export default function Courses() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f2e5cf] text-[#24382b]">
+    <div className="papa-public-spacing papa-spacing-courses min-h-screen bg-[#f2e5cf] text-[#24382b]">
       <PageMeta
         title="Papa Life Courses | Trust, Listening & Reconnection"
         description="Warm, self-guided courses for fathers of adult children. Explore trust, listening, repair, and reconnection with compassion and hope."

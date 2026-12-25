@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import PapaReadAloud from "@/components/PapaReadAloud";
+import "./PapaLifeOsLayout.css";
 
 type Mission = {
   mac_online: boolean;
@@ -333,7 +334,7 @@ export default function AiBossMobile() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090909] text-white pb-24">
+    <div className="papa-os-layout min-h-screen bg-[#090909] text-white pb-24">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/90 backdrop-blur px-4 py-3">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center gap-3">
           <img src="/images/papa-life-approved-20261016.webp" alt="Papa Life" className="h-9 w-9 rounded-lg bg-white object-contain ring-1 ring-brand-yellow/50" />
@@ -350,7 +351,7 @@ export default function AiBossMobile() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto p-4 space-y-5">
+      <main className="papa-os-main max-w-5xl mx-auto p-4 space-y-5">
         <section aria-label="Papa Life brand banner" className="overflow-hidden rounded-2xl border border-brand-yellow/40 bg-[#111]">
           <div className="bg-white p-3 sm:p-5">
             <img src="/images/papa-life-approved-20261016.webp" alt="Papa Life — fathers, family and relationship restoration" className="mx-auto max-h-64 w-full object-contain" />
@@ -422,7 +423,7 @@ export default function AiBossMobile() {
             <a className="inline-flex items-center gap-1 text-brand-yellow underline underline-offset-4" href="https://docs.google.com/document/d/1TXkHlLDd-DzrSwF9JbcnK3mdDZw6fFehwgi1xZwDin4/edit" target="_blank" rel="noopener noreferrer">Current canonical Google Hub <ExternalLink className="h-3.5 w-3.5" /></a>
           </CardContent>
         </Card>
-        <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <section className="papa-os-status-grid grid grid-cols-2 lg:grid-cols-5 gap-3">
           <StatusCard icon={Laptop} label="Mac" value={mission?.mac_online ? "Online" : "Offline"} tone={mission?.mac_online ? "good" : "waiting"} />
           <StatusCard icon={Smartphone} label="Android companion" value={mission?.nodes.some((node) => node.node_kind === "android" && node.online) ? "Online" : "Not reporting"} tone={mission?.nodes.some((node) => node.node_kind === "android" && node.online) ? "good" : "neutral"} />
           <StatusCard icon={CircleAlert} label="Approvals" value={String(mission?.queue.awaiting_approval || 0)} tone={(mission?.queue.awaiting_approval || 0) ? "waiting" : "good"} />
@@ -503,7 +504,7 @@ export default function AiBossMobile() {
             <a href="/courses" className="rounded-lg border border-white/15 p-4 text-brand-yellow underline">Existing Papa Life resources</a>
           </CardContent>
         </Card>
-        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <section className="papa-os-quick-links grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <QuickLink icon={Users} label="Fatherhood framework" onClick={() => { window.location.href = "/papa-framework"; }} />
           <QuickLink icon={Brain} label="Digital Brian" onClick={() => navigate("/papa-life-os/digital-twin")} />
           <QuickLink icon={ShieldCheck} label="Approvals & Queue" onClick={() => navigate("/papa-life-os/approvals")} />

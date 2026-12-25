@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { tracksByTitle } from "@/content/music-room-tracks";
+import { ShareTrackButton } from "@/components/ShareTrackButton";
 
 export default function PersonalAlbumPlayer({ brand }: { brand: "papa" | "ai" }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -44,6 +45,7 @@ export default function PersonalAlbumPlayer({ brand }: { brand: "papa" | "ai" })
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         <button type="button" disabled={selected === 0} onClick={() => playTrack(index.current - 1)} className="rounded border border-white/30 px-3 py-2 disabled:opacity-40">← Previous</button>
         <button type="button" disabled={selected === tracksByTitle.length - 1 && !repeat} onClick={next} className="rounded border border-white/30 px-3 py-2 disabled:opacity-40">Next →</button>
+        <ShareTrackButton title={title} file={tracksByTitle[selected][1]} className="rounded border border-white/30 px-3 py-2 text-white" />
         <label className="flex items-center gap-2"><input type="checkbox" checked={repeat} onChange={e => setRepeat(e.target.checked)}/>Repeat album</label>
         <a href="https://papalifecoach.com/music-room#lyrics" target="_blank" rel="noopener noreferrer" className="underline">Full lyrics</a>
       </div>

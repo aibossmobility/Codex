@@ -3,13 +3,16 @@ import albumLyrics from "@/content/music-room-lyrics.json";
 import { PageMeta } from "@/components/PageMeta";
 import { SiteLogo } from "@/components/SiteLogo";
 import { HouseTrail } from "./PapaHouse";
+import { ShareTrackButton } from "@/components/ShareTrackButton";
+import { sharedTrackIndex } from "@/content/music-track-share";
 
 import { alwaysRightThere, masterAlbumTracks, tracksByTitle } from "@/content/music-room-tracks";
 
 export default function MusicRoom() {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const activeIndex = useRef(0);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const initialIndex = sharedTrackIndex(typeof window === "undefined" ? "" : window.location.search);
+  const activeIndex = useRef(initialIndex);
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isPlaying, setIsPlaying] = useState(false);
   const [repeatAlbum, setRepeatAlbum] = useState(false);
   const [status, setStatus] = useState("");
@@ -45,7 +48,7 @@ export default function MusicRoom() {
 
   return (
     <main className="min-h-screen bg-[#f8f4e8] text-[#16251b]">
-      <PageMeta title="Brian Keith Hill’s AI Album of 2026 | Papa Life Music Room" description="Listen to Brian Keith Hill’s original music and selected AI-assisted recordings in the Papa Life Music Room." />
+      <PageMeta canonicalPath="/music-room" title="Brian Keith Hill’s AI Album of 2026 | Papa Life Music Room" description="Listen to Brian Keith Hill’s original music and selected AI-assisted recordings in the Papa Life Music Room." />
       <nav aria-label="Music Room navigation" className="container flex items-center justify-between gap-4 py-4">
         <a href="/" aria-label="Papa Life home"><SiteLogo size="md" /></a>
         <a href="/house" className="font-semibold underline underline-offset-4">Explore the House</a>
@@ -86,7 +89,7 @@ export default function MusicRoom() {
               <p className="mt-1 text-lg font-semibold">{currentTitle}</p>
               <p className="mt-1 text-sm text-white/80">{currentCredit}</p>
               <audio ref={audioRef} controls preload="none" aria-label="Album audio player" className="mt-3 w-full"
-                src={audioPath(tracksByTitle[0][1])}
+                src={audioPath(tracksByTitle[initialIndex][1])}
                 onPlay={() => { setIsPlaying(true); setStatus(""); }}
                 onPause={() => setIsPlaying(false)}
                 onEnded={nextTrack}
@@ -96,6 +99,7 @@ export default function MusicRoom() {
                   <button type="button" disabled={currentIndex === 0} onClick={() => playTrack(activeIndex.current - 1)} className="rounded-lg border border-white/40 px-3 py-2 disabled:opacity-40">← Previous</button>
                   <button type="button" disabled={currentIndex === tracksByTitle.length - 1 && !repeatAlbum} onClick={nextTrack} className="rounded-lg border border-white/40 px-3 py-2 disabled:opacity-40">Next →</button>
                 </div>
+                <ShareTrackButton title={currentTitle} file={tracksByTitle[currentIndex][1]} className="rounded-lg border border-white/40 px-3 py-2 text-white" />
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="checkbox" checked={repeatAlbum} onChange={event => setRepeatAlbum(event.target.checked)} />
                   Repeat album
@@ -115,6 +119,7 @@ export default function MusicRoom() {
                     <p className="text-xs text-[#556353]">{credit}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button type="button" aria-current={currentIndex === index ? "true" : undefined} onClick={() => playTrack(index)} className="rounded-full bg-[#21472a] px-3 py-2 text-sm font-semibold text-white">▶ Listen</button>
+                      <ShareTrackButton title={title} file={file} className="rounded-full border border-[#c6cbbf] px-3 py-2 text-sm font-semibold text-[#21472a] hover:bg-[#eef5e9]" />
                       <button type="button" aria-expanded={openLyric === index} aria-controls={`lyric-${index}`} onClick={() => setOpenLyric(openLyric === index ? null : index)} className="rounded-full border border-[#c6cbbf] px-3 py-2 text-sm font-semibold text-[#21472a]">Lyrics {openLyric === index ? "▾" : "▸"}</button>
                     </div>
                     {openLyric === index && <div id={`lyric-${index}`} className="mt-3 max-w-prose border-l-2 border-[#c6cbbf] pl-4 leading-relaxed">

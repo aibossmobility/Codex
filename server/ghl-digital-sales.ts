@@ -5,6 +5,7 @@ import path from 'node:path';
 import { resolveGhlCredentials } from './ghl-integration-store';
 import { getCommerceProductByCode, grantMemberProductEntitlement, listCommerceProducts } from './commerce-entitlements';
 import { registerVerifiedCustomerOrder, advanceCustomerJob, customerJobSummary } from './customer-fulfillment-ledger';
+import { recordVerifiedPapaSaleAttribution } from './papa-sales-attribution';
 
 export function singleGhlRecord(payload:any) {
   const value=Array.isArray(payload)?payload[0]:Array.isArray(payload?.data)?payload.data[0]:payload?.data||payload;
@@ -131,6 +132,11 @@ export function installGhlDigitalSales(app:Express, db:Database.Database, root:s
         brand:'papa-life',transactionId:String(tx._id||id),orderId:String(order._id),productCode:p.code,priceCents:p.cents,
         email:buyer.email,paymentVerified:true,paymentEvidence:'verified_ghl:'+String(tx._id||id)+':'+String(order._id)
       }));
+      // Marketing measurement must never delay or grant customer delivery.
+      for (const job of jobs) {
+        try { recordVerifiedPapaSaleAttribution(db, job.id, tx.createdAt); }
+        catch { console.warn('[digital-sales] verified order attribution could not be recorded'); }
+      }
       const account=callbacks.account(buyer.email,String(order.contactSnapshot?.name||order.contactSnapshot?.firstName||'Papa Life customer'));
       for(const p of buyer.products){
         if(!getCommerceProductByCode(db,p.code))throw new Error('Canonical product not found');

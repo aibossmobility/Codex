@@ -15,14 +15,16 @@ const dir=path.join(root,"private-fulfillment");fs.mkdirSync(dir);
 const brief={organization:"Example Local Organization",objective:"Identify practical AI improvements for daily administrative workflow",currentWorkflow:"The team currently copies new requests from emails to a spreadsheet by hand",toolsInUse:["Google Sheets currently"],constraints:["No confidential details should be shared"]};
 try{
  for(let i=0;i<ids.length;i++){
-  const intake=createCustomerIntake(db,{productCode:ids[i],email:"customer@example.com",brief,acceptedTerms:true});
+  const intake=createCustomerIntake(db,{productCode:ids[i],email:"customer@example.com",brief,acceptedTerms:true,attribution:{utm_source:"nextdoor",utm_campaign:"ai_education"}});
   const txid="transaction_000000"+i;const oid="order_000000000000"+i;
-  const tx={_id:txid,altId:AI_BOSS_LOCATION,altType:"location",liveMode:true,status:"succeeded",entityType:"order",entityId:oid,amount:money[i]/100,currency:"USD",contactId:"contact",createdAt:"2026-10-30T17:30:00Z"};
+  const tx={_id:txid,altId:AI_BOSS_LOCATION,altType:"location",liveMode:true,status:"succeeded",entityType:"order",entityId:oid,amount:money[i]/100,currency:"USD",contactId:"contact",createdAt:new Date().toISOString()};
   const order={_id:oid,altId:AI_BOSS_LOCATION,altType:"location",liveMode:true,status:"completed",amount:money[i]/100,currency:"USD",contactId:"contact",contactSnapshot:{email:"customer@example.com"},amountSummary:{subtotal:money[i]/100},items:[{product:{_id:maps[i].productId},price:{_id:maps[i].priceId,type:"one_time",amount:money[i]/100},qty:1}]};
   const mock=async (url:RequestInfo|URL)=>({ok:true,json:async()=>String(url).includes("/transactions/")?tx:order}) as any;
   const response=await verifyAndPrepareAiBossPurchase({db,intakeId:intake.intakeId,transactionId:txid,apiToken:"a_valid_scoped_test_credential",approvedPrices:maps,privateDir:dir,fetchImpl:mock as typeof fetch});
   assert(response.verified);assert(response.draftCreated);assert(response.structureChecksPassed);assert.equal(response.delivered,false);assert.equal(response.additionalAiCostUsd,0);
   assert.equal(findCustomerIntakeByToken(db,intake.intakeId,intake.privateStatusToken)?.state,"working");
+  const item=db.prepare("SELECT source,campaign,match_status FROM ai_boss_sale_attribution WHERE job_id=?").get(response.jobId);
+  assert.deepEqual(item,{source:"nextdoor",campaign:"ai_education",match_status:"matched_verified_intake"});
   await assert.rejects(()=>verifyAndPrepareAiBossPurchase({db,intakeId:intake.intakeId,transactionId:txid,apiToken:"a_valid_scoped_test_credential",approvedPrices:maps,privateDir:dir,fetchImpl:mock as typeof fetch}),/Unpaid/);
  }
  const bad=createCustomerIntake(db,{productCode:ids[0],email:"customer@example.com",brief,acceptedTerms:true});

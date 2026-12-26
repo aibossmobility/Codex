@@ -6,6 +6,7 @@ import type Database from "better-sqlite3";
 import {AI_BOSS_LOCATION,verifyAiBossPaidOrder,type AiBossPriceMapping} from "./ai-boss-ghl-verifier";
 import {findUnpaidIntakeForVerifiedGhlOrder,associateVerifiedCustomerIntake} from "./ai-boss-customer-intake";
 import {registerVerifiedCustomerOrder} from "./customer-fulfillment-ledger";
+import {recordVerifiedAiBossSaleAttribution} from "./ai-boss-sales-attribution";
 import {saveFixedServiceWorkingDraft} from "./fixed-service-draft-worker";
 import {inspectCustomerDraft} from "./fixed-service-draft-quality";
 
@@ -58,6 +59,9 @@ export async function verifyAndPrepareAiBossPurchase(args:{
   productCode:purchase.productCode,priceCents:purchase.cents,email:purchase.email,
   paymentVerified:true,paymentEvidence:"verified_ghl:"+purchase.transactionId+":"+purchase.orderId});
  associateVerifiedCustomerIntake(db,intakeId,purchase.transactionId,job.id);
+ // Marketing recording is independent of access, delivery and customer work.
+ try{recordVerifiedAiBossSaleAttribution(db,intakeId,job.id,tx.createdAt);}
+ catch{console.warn("[ai-boss-payment] verified attribution recording failed");}
  let artifact:any=null,quality:any=null,exception:string|null=null;
  try{
   artifact=saveFixedServiceWorkingDraft(db,job.id,intake.brief,privateDir);

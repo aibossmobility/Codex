@@ -5616,9 +5616,9 @@ async function startServer() {
       const situation = situationParts.join(" · ") || "Relationship assessment lead";
 
       const answersJson = JSON.stringify({
+        ...Object.fromEntries(schemaRows.filter((q) => !q.question_key.startsWith("attribution_")).map((q) => [q.question_key, get(q.question_key) || null])),
         funnel: "relationship_assessment",
         form_key: "papa_lead",
-        ...Object.fromEntries(schemaRows.map((q) => [q.question_key, get(q.question_key) || null])),
         ...sanitizePapaAttribution(answers),
       });
 

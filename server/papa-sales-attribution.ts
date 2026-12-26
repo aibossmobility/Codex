@@ -14,7 +14,20 @@ export function sanitizePapaAttribution(answers: Record<string, unknown>): Recor
   return result;
 }
 
-export function recordVerifiedPapaSaleAttribution(db: Database.Database, jobId: string, providerCreatedAt: unknown) {
+export interface PapaSaleAttributionRow {
+  job_id: string;
+  intake_id: number | null;
+  source: string | null;
+  medium: string | null;
+  campaign: string | null;
+  content: string | null;
+  term: string | null;
+  match_status: "matched_first_tagged_intake" | "unknown";
+  provider_created_at: string | null;
+  recorded_at: string;
+}
+
+export function recordVerifiedPapaSaleAttribution(db: Database.Database, jobId: string, providerCreatedAt: unknown): PapaSaleAttributionRow {
   const job = db.prepare("SELECT brand, transaction_id, order_id, customer_email, payment_evidence FROM customer_fulfillment_jobs WHERE id=?")
     .get(jobId) as { brand: string; transaction_id: string; order_id: string; customer_email: string; payment_evidence: string } | undefined;
   if (!job || job.brand !== "papa-life" || job.payment_evidence !== "verified_ghl:" + job.transaction_id + ":" + job.order_id) {
@@ -26,7 +39,7 @@ export function recordVerifiedPapaSaleAttribution(db: Database.Database, jobId: 
     match_status TEXT NOT NULL CHECK(match_status IN ('matched_first_tagged_intake','unknown')),
     provider_created_at TEXT, recorded_at TEXT NOT NULL DEFAULT(datetime('now'))
   );`);
-  const existing = db.prepare("SELECT * FROM papa_sale_attribution WHERE job_id=?").get(jobId);
+  const existing = db.prepare("SELECT * FROM papa_sale_attribution WHERE job_id=?").get(jobId) as PapaSaleAttributionRow | undefined;
   if (existing) return existing;
   const suppliedTime = typeof providerCreatedAt === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(providerCreatedAt) ? Date.parse(providerCreatedAt) : NaN;
   const paidAt = Number.isFinite(suppliedTime) ? new Date(suppliedTime).toISOString() : null;
@@ -56,5 +69,7 @@ export function recordVerifiedPapaSaleAttribution(db: Database.Database, jobId: 
     .run(jobId,intakeId,attribution.attribution_source || null,attribution.attribution_medium || null,
       attribution.attribution_campaign || null,attribution.attribution_content || null,attribution.attribution_term || null,
       intakeId === null ? "unknown" : "matched_first_tagged_intake",paidAt);
-  return db.prepare("SELECT * FROM papa_sale_attribution WHERE job_id=?").get(jobId);
+  const recorded = db.prepare("SELECT * FROM papa_sale_attribution WHERE job_id=?").get(jobId) as PapaSaleAttributionRow | undefined;
+  if (!recorded) throw new Error("Attribution snapshot was not recorded");
+  return recorded;
 }

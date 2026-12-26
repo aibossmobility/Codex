@@ -4,8 +4,8 @@ import { sanitizePapaAttribution, recordVerifiedPapaSaleAttribution } from "./pa
 const db = new Database(":memory:");
 db.exec(`CREATE TABLE customer_fulfillment_jobs (id TEXT PRIMARY KEY,brand TEXT,transaction_id TEXT,order_id TEXT,customer_email TEXT,payment_evidence TEXT);
 CREATE TABLE intake_submissions (id INTEGER PRIMARY KEY,email TEXT,answers_json TEXT,created_at TEXT);`);
-const seed = (id,brand,email,evidence) => db.prepare("INSERT INTO customer_fulfillment_jobs VALUES(?,?,?,?,?,?)").run(id,brand,id+"tx",id+"order",email,evidence);
-const intake = (id,email,tags,created_at) => db.prepare("INSERT INTO intake_submissions VALUES(?,?,?,?)").run(id,email,JSON.stringify(tags),created_at);
+const seed = (id: string,brand: string,email: string,evidence: string) => db.prepare("INSERT INTO customer_fulfillment_jobs VALUES(?,?,?,?,?,?)").run(id,brand,id+"tx",id+"order",email,evidence);
+const intake = (id: number,email: string,tags: Record<string, unknown>,created_at: string) => db.prepare("INSERT INTO intake_submissions VALUES(?,?,?,?)").run(id,email,JSON.stringify(tags),created_at);
 const tags = {form_key:"papa_lead",attribution_source:"nextdoor",attribution_medium:"organic_social",attribution_campaign:"holiday_reconnection"};
 assert.deepEqual(sanitizePapaAttribution({...tags,attribution_term:"private@example.com",attribution_referrer:"https://example.com",attribution_content:"a".repeat(101)}),{attribution_source:"nextdoor",attribution_medium:"organic_social",attribution_campaign:"holiday_reconnection"});
 seed("one","papa-life"," buyer@example.com ","verified_ghl:onetx:oneorder");
@@ -29,6 +29,6 @@ assert.throws(()=>recordVerifiedPapaSaleAttribution(db,"four","2026-12-26T17:00:
 assert.equal(recordVerifiedPapaSaleAttribution(db,"five","invalid").match_status,"unknown");
 intake(5,"buyer@example.com",{...tags,attribution_source:"historical-edit"},"2026-12-26 10:00:00");
 assert.deepEqual(recordVerifiedPapaSaleAttribution(db,"one","2026-12-26T18:00:00Z"),first);
-assert.equal(db.prepare("SELECT count(*) AS n FROM papa_sale_attribution").get().n,3);
+assert.equal((db.prepare("SELECT count(*) AS n FROM papa_sale_attribution").get() as {n:number}).n,3);
 console.log("PASS: safe UTM whitelist; verified Papa Life-only order matches earliest tagged pre-payment intake; unknown/future/invalid and cross-brand rejection; idempotence");
 db.close();

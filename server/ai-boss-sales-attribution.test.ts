@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import Database from "better-sqlite3";
+import {createCustomerIntake,associateVerifiedCustomerIntake} from "./ai-boss-customer-intake";
+import {registerVerifiedCustomerOrder} from "./customer-fulfillment-ledger";
+import {captureAiBossIntakeAttribution,recordVerifiedAiBossSaleAttribution,sanitizeAiBossMarketingTags} from "./ai-boss-sales-attribution";
+const db=new Database(":memory:");
+const brief={organization:"Example Local Organization",objective:"Make onboarding easier for customers",currentWorkflow:"The team tracks projects manually",toolsInUse:["Google Sheets"],constraints:["Stay within budget"]};
+const tags={utm_source:"nextdoor",utm_medium:"organic_social",utm_campaign:"holiday_ai",utm_content:"video_a",utm_term:"training"};
+const email="buyer@example.com",productCode="ai.feasibility.readiness" as const;
+const create=(attribution?:unknown)=>createCustomerIntake(db,{email,productCode,brief,acceptedTerms:true,attribution});
+const register=(id:string,brand:"papa-life"|"ai-boss-mobility"="ai-boss-mobility",validEvidence=true)=>registerVerifiedCustomerOrder(db,{
+ brand,transactionId:id+"tx",orderId:id+"order",productCode,priceCents:35000,email,paymentVerified:true,
+ paymentEvidence:validEvidence?"verified_ghl:"+id+"tx:"+id+"order":"unverified"});
+assert.deepEqual(sanitizeAiBossMarketingTags({...tags,utm_term:"buyer@example.com",utm_content:"https://private.example.com",token:"secret"}),{
+ utm_source:"nextdoor",utm_medium:"organic_social",utm_campaign:"holiday_ai"});
+assert.deepEqual(sanitizeAiBossMarketingTags(["invalid"]),{});
+const tagged=create(tags);
+captureAiBossIntakeAttribution(db,tagged.intakeId,{...tags,utm_source:"overwritten"});
+const taggedJob=register("one");
+assert.throws(()=>recordVerifiedAiBossSaleAttribution(db,tagged.intakeId,taggedJob.id,new Date().toISOString()),/Exact verified/);
+associateVerifiedCustomerIntake(db,tagged.intakeId,"onetx",taggedJob.id);
+const first=recordVerifiedAiBossSaleAttribution(db,tagged.intakeId,taggedJob.id,new Date().toISOString());
+assert.equal(first.source,"nextdoor");assert.equal(first.match_status,"matched_verified_intake");
+assert.deepEqual(recordVerifiedAiBossSaleAttribution(db,tagged.intakeId,taggedJob.id,"invalid"),first);
+const unknown=create();
+const unknownJob=register("two");
+associateVerifiedCustomerIntake(db,unknown.intakeId,"twotx",unknownJob.id);
+const second=recordVerifiedAiBossSaleAttribution(db,unknown.intakeId,unknownJob.id,new Date().toISOString());
+assert.equal(second.source,null);assert.equal(second.match_status,"unknown");
+assert.throws(()=>recordVerifiedAiBossSaleAttribution(db,tagged.intakeId,unknownJob.id,new Date().toISOString()),/Exact verified/);
+const future=create(tags),futureJob=register("three");
+associateVerifiedCustomerIntake(db,future.intakeId,"threetx",futureJob.id);
+const futureResult=recordVerifiedAiBossSaleAttribution(db,future.intakeId,futureJob.id,"2020-01-01T00:00:00Z");
+assert.equal(futureResult.match_status,"unknown");
+const cross=create(tags),crossJob=register("four","papa-life");
+associateVerifiedCustomerIntake(db,cross.intakeId,"fourtx",crossJob.id);
+assert.throws(()=>recordVerifiedAiBossSaleAttribution(db,cross.intakeId,crossJob.id,new Date().toISOString()),/Exact verified/);
+const bad=create(tags),badJob=register("five","ai-boss-mobility",false);
+associateVerifiedCustomerIntake(db,bad.intakeId,"fivetx",badJob.id);
+assert.throws(()=>recordVerifiedAiBossSaleAttribution(db,bad.intakeId,badJob.id,new Date().toISOString()),/Exact verified/);
+assert.equal((db.prepare("SELECT count(*) as n FROM ai_boss_sale_attribution").get() as {n:number}).n,3);
+db.close();
+console.log("PASS: AI Boss canonical UTM allowlist, exact pre-payment intake association, unknown, immutable duplicates, wrong linked job, cross-brand and unverified rejection");

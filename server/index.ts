@@ -12,6 +12,7 @@ import { installPapaListeningRoutes } from "./papa-listening-pilot";
 import { installPapaAiBossOwnerSso } from "./papa-ai-boss-sso";
 import { installReviewedDeliveryRoutes } from "./ai-boss-reviewed-delivery-routes";
 import { installGhlDigitalSales } from "./ghl-digital-sales";
+import { sanitizePapaAttribution } from "./papa-sales-attribution";
 import { getFreeAgentAudit, selectVerifiedFreeAgent } from "./free-agent-capability-catalog";
 import { installAiBossCustomerIntakeRoutes } from "./ai-boss-customer-intake-routes";
 import { installAiBossAcceptanceRoutes } from "./ai-boss-customer-acceptance-routes";
@@ -5618,6 +5619,7 @@ async function startServer() {
         funnel: "relationship_assessment",
         form_key: "papa_lead",
         ...Object.fromEntries(schemaRows.map((q) => [q.question_key, get(q.question_key) || null])),
+        ...sanitizePapaAttribution(answers),
       });
 
       const result = db

@@ -140,6 +140,7 @@ import { routeAiBossInstruction } from "./ai-boss-instruction-router";
 import { registerWorkerAssignmentEndpoint } from "./ai-boss-worker-assignment-endpoint";
 import { papaTwinReviewIntakeRoute } from "./papa-twin-review-intake";
 import { claimApprovedWorkerAssignment, reportWorkerResult } from "./ai-boss-worker-relay";
+import { registerCloudTrackerOwnerRoutes } from "./worker-cloud-dispatch-v2-owner";
 import {
   ensureGhlIntegrationTable,
   getGhlIntegrationPublic,
@@ -6839,6 +6840,8 @@ async function startServer() {
   });
 
   registerWorkerAssignmentEndpoint(app, db, requireAuth);
+  // v2 synthetic-only pilot remains fail-closed until the existing trusted native Sheets adapters are bound.
+  registerCloudTrackerOwnerRoutes(app, db, requireAuth);
   // Secret-authenticated, fixed-scope request-only integration for ElevenLabs.
   // Disabled unless explicitly configured. Never permits approval or execution.
   app.post("/api/papa-life/twin/review-request", papaTwinReviewIntakeRoute(db));

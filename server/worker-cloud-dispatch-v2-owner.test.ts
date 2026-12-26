@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import Database from "better-sqlite3";
+import type {RequestHandler} from "express";
+import {ensureExecutiveActionQueueTables,decideExecutiveAction} from "./executive-action-queue-store";
+import {registerCloudTrackerOwnerRoutes} from "./worker-cloud-dispatch-v2-owner";
+
+const db=new Database(":memory:"); db.pragma("foreign_keys=OFF"); ensureExecutiveActionQueueTables(db);
+const routes=new Map<string,RequestHandler[]>();
+const app={post:(route:string,...handlers:RequestHandler[])=>routes.set(route,handlers)} as any;
+const owner:RequestHandler=(req,res,next)=>{if((req as any).owner===true){next();return;}res.status(401).json({ok:false});};
+const prefix="/api/admin/cloud-worker-tracker-v2";
+async function request(route:string,body:unknown={},id?:number,isOwner=true){
+ const handlers=routes.get(prefix+route)!; let status=200; let response:any; let pending:Promise<unknown>|undefined;
+ const req={body,params:{id:String(id)},owner:isOwner} as any;
+ const res={status:(s:number)=>{status=s;return res;},json:(v:any)=>{response=v;return res;}} as any;
+ let i=0;
+ const advance=()=>{const p:unknown=(handlers[i++] as any)?.(req,res,advance);if(p&&typeof(p as any).then==="function")pending=p as Promise<unknown>;};
+ advance();if(pending)await pending;return {status,response};
+}
+const key=randomUUID(),raw={requestId:key,project:"ai-boss-mobility"};
+registerCloudTrackerOwnerRoutes(app,db,owner);
+assert.equal((await request("/propose",raw,undefined,false)).status,401);
+assert.equal((await request("/propose",raw)).status,503);
+assert.equal((db.prepare("SELECT count(*) AS n FROM executive_actions").get() as any).n,0);
+let count=0;let rows:{range:string,values:string[]}[]=[];
+const findByRequestId=async(_book:string,_tab:string,k:string)=>rows.filter(row=>row.values[0]===k);
+const executor={principalId:"host-authenticated-executor",findByRequestId,appendEvidenceRow:async(_book:string,_tab:string,values:string[])=>{
+ count++;const r={range:"'ASSIGNMENT TRACKER'!A300:F300",values};rows.push(r);return r;
+}};
+const verifier={principalId:"host-authenticated-independent-verifier",findByRequestId};
+registerCloudTrackerOwnerRoutes(app,db,owner,{executor,verifier});
+assert.equal((await request("/propose",{...raw,sourceBackedProof:"Private data prohibited"})).status,400);
+assert.equal((await request("/propose",raw,undefined,false)).status,401);
+const p=await request("/propose",raw);assert.equal(p.status,201);
+const id=p.response.id;
+assert.equal((await request("/propose",raw)).response.id,id);
+assert.equal((await request("/:id/execute",{},id)).status,409);
+assert.equal(count,0);
+decideExecutiveAction(db,id,{decision:"approve",note:"Explicit test-only owner approval"});
+assert.equal((await request("/:id/execute",{principalId:"caller-supplied"},id)).status,409);
+assert.equal((await request("/:id/execute",{},id,false)).status,401);
+assert.equal((await request("/:id/execute",{},id)).response.status,"verify_pending");
+assert.equal((await request("/:id/execute",{},id)).status,409);
+assert.equal(count,1);
+assert.equal((await request("/:id/verify",{},id,false)).status,401);
+assert.equal((await request("/:id/verify",{},id)).response.status,"completed");
+assert.equal((await request("/:id/verify",{},id)).status,409);
+assert.equal(count,1);
+assert.equal(rows[0].values[0],"CLOUD-EXEC-"+key);
+assert.equal(rows[0].values[2],"Synthetic cloud dispatch smoke test only");
+registerCloudTrackerOwnerRoutes(app,db,owner,{executor,verifier:{...verifier,principalId:executor.principalId}});
+assert.equal((await request("/propose",{...raw,requestId:randomUUID()})).status,503);
+db.close();console.log("PASS: owner auth, disabled unbound host, reject caller-supplied proof/principal, approval gate, exact synthetic scope, one write, independent acceptance, no v1 route access.");

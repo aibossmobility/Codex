@@ -36,6 +36,7 @@ export type IntakeCrmSyncInput = {
   invited_by?: string;
   /** Explicit marketing/follow-up consent from the originating form. */
   consent_marketing?: boolean;
+  consent_transactional?: boolean;
 };
 
 /** CRM reads leads table; strategist intake rows live in intake_submissions. Keep them in sync. */
@@ -131,7 +132,7 @@ export function syncIntakeSubmissionToCrmLead(db: BetterSqliteDatabase, input: I
     state: null,
     country: null,
     postal_code: null,
-    consent_transactional: 0,
+    consent_transactional: input.consent_transactional ? 1 : 0,
     consent_marketing: input.consent_marketing ? 1 : 0,
     checkout_status: "intake",
   });
@@ -143,11 +144,11 @@ export function syncIntakeSubmissionToCrmLead(db: BetterSqliteDatabase, input: I
     db.prepare("INSERT OR IGNORE INTO lead_tags (lead_id, tag_slug) VALUES (?, ?)").run(leadId, input.routed_pillar);
   }
 
-  if (isFatherEngagement) {
+  if (isFatherEngagement && answerText("father_engagement_opt_in").toLowerCase() === "true") {
     void syncPapaFatherEngagementToGhl(db, {
       first_name: input.first_name,
       email: input.email,
-      phone: input.phone,
+      phone: null,
       answers: submittedAnswers,
     }).catch((err) => console.error("[ghl] father engagement bridge failed:", err));
   }

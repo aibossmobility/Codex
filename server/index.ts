@@ -1,3 +1,4 @@
+import { papaIntakeDecision, hasConflictingPhone } from "./papa-intake-safety";
 import { alwaysRightThere, tracksByTitle } from "../client/src/content/music-room-tracks";
 import { masterTrackShareUrls } from "../client/src/content/music-track-share";
 import musicRoomLyrics from "../client/src/content/music-room-lyrics.json";
@@ -1350,42 +1351,6 @@ function ghlTagSlug(value: string) {
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")
     .slice(0, 80);
-}
-
-async function syncPapaAiContactToGhl(input: {
-  first_name: string;
-  email: string;
-  phone?: string | null;
-  source: string;
-  tags: string[];
-  customFields?: Record<string, unknown>;
-}) {
-  if (!input.email || !isValidEmail(input.email)) return null;
-  const ghlCredentials = resolveGhlCredentials(db);
-  if (!ghlCredentials) {
-    console.warn("[ghl] Papa AI sync skipped: no GHL credentials configured");
-    return null;
-  }
-
-  const [contactFirstName, ...contactLastNameParts] = (input.first_name || "Papa Life Visitor").split(/\s+/);
-  const result = await ghlUpsertContactWithTags(
-    {
-      firstName: contactFirstName || "Papa",
-      lastName: contactLastNameParts.join(" ") || undefined,
-      email: input.email,
-      phone: input.phone || undefined,
-      source: input.source,
-      tags: Array.from(new Set(input.tags.map(ghlTagSlug).filter(Boolean))),
-      customFields: input.customFields,
-    },
-    ghlCredentials
-  );
-
-  if (!result.ok) {
-    console.error("[ghl] Papa AI contact sync failed:", result.error);
-    return result;
-  }
-  return result;
 }
 
 function savePapaAiInteraction(input: {
@@ -3468,7 +3433,7 @@ async function startServer() {
 
   // ── Public: save lead ─────────────────────────────────────────────────────
 
-  app.post("/api/leads", async (req, res) => {
+  app.post("/api/leads", papaAiRateLimit(8, 15 * 60 * 1000), async (req, res) => {
     try {
       const body = req.body;
       const isAiLead =
@@ -3478,100 +3443,7 @@ async function startServer() {
         body?.assessment_result ||
         (body?.first_name && body?.email && !body?.business_email);
 
-      if (isAiLead) {
-        const lead = normalizePapaAiLead(body);
-        const sourcePage = cleanPublicText(body?.source_page || body?.sourcePage || req.get("referer"), 500);
-        const conversationSummary = cleanPublicText(body?.conversation_summary || body?.conversationSummary, 1000);
-        const assessmentResult = body?.assessment_result || body?.assessmentResult || null;
-        const offer = cleanPublicText(body?.offer, 160) || "Papa Life AI Coach";
-
-        if (!lead.first_name || !lead.email || !isValidEmail(lead.email)) {
-          return res.status(400).json({ ok: false, error: "Valid first name and email are required" });
-        }
-
-        const result = db
-          .prepare(
-            `INSERT INTO intake_submissions (first_name, email, phone, situation, routed_pillar, disconnected_pillar, vision, answers_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-          )
-          .run(
-            lead.first_name,
-            lead.email,
-            lead.phone || null,
-            `AI lead requested: ${offer}`,
-            "AI Coach",
-            null,
-            conversationSummary || "Visitor requested follow-up from the Papa Life AI experience.",
-            JSON.stringify({
-              source: "papa_ai",
-              source_page: sourcePage,
-              offer,
-              assessment_result: assessmentResult,
-              conversation_summary: conversationSummary,
-              submitted_at: new Date().toISOString(),
-            })
-          );
-
-        db.prepare(
-          `INSERT INTO conversion_pipeline (email, first_name, stage, intake_completed)
-           VALUES (?, ?, 'engagement', 1)
-           ON CONFLICT(email) DO UPDATE SET
-             first_name = COALESCE(excluded.first_name, conversion_pipeline.first_name),
-             intake_completed = 1,
-             updated_at = datetime('now')`
-        ).run(lead.email, lead.first_name);
-
-        savePapaAiInteraction({
-          session_id: req.sessionID || "public",
-          mode: "lead",
-          first_name: lead.first_name,
-          email: lead.email,
-          phone: lead.phone,
-          source_page: sourcePage,
-          user_message: `Lead requested: ${offer}`,
-          conversation_summary: conversationSummary,
-          provider: "local",
-          assessment_result: assessmentResult,
-        });
-
-        await syncPapaAiContactToGhl({
-          first_name: lead.first_name,
-          email: lead.email,
-          phone: lead.phone || null,
-          source: "papalifecoach.com Papa Life AI lead",
-          tags: [
-            "papa_ai_lead",
-            "papa_life_ai",
-            offer ? `offer_${offer}` : "",
-          ],
-        });
-
-        await sendAdminNotification({
-          event_type: "papa_ai_lead",
-          subject: `Papa Life AI lead: ${lead.first_name}`,
-          summary: [
-            "A visitor requested a Papa Life AI follow-up.",
-            "",
-            `Name: ${lead.first_name}`,
-            `Email: ${lead.email}`,
-            lead.phone ? `Phone: ${lead.phone}` : null,
-            `Offer: ${offer}`,
-            sourcePage ? `Source page: ${sourcePage}` : null,
-            conversationSummary ? `Conversation: ${conversationSummary}` : null,
-          ]
-            .filter(Boolean)
-            .join("\n"),
-          payload: {
-            lead,
-            offer,
-            source_page: sourcePage,
-            conversation_summary: conversationSummary,
-            intake_id: Number(result.lastInsertRowid),
-          },
-        });
-
-        return res.json({ ok: true, id: result.lastInsertRowid });
-      }
+      if (isAiLead) return savePublicPapaLead(req, res);
 
       const result = insertLead.run({
         invited_by: body.invited_by || null,
@@ -5499,8 +5371,11 @@ async function startServer() {
 
   // ── Papa Life homepage funnel intake (public) ─────────────────────────────
 
-  app.post("/api/papa-intake", (req, res) => {
+  app.post("/api/papa-intake", papaAiRateLimit(8, 15 * 60 * 1000), (req, res) => {
     try {
+      const origin = req.get("origin");
+      if (origin && !allowedAiOrigins.has(origin)) return res.status(403).json({ok:false,error:"Use the Papa Life website request form."});
+      if (String(req.body?.website || "").trim()) return res.status(400).json({ok:false,error:"Unable to accept this request."});
       const { first_name, email, issue_key } = req.body as {
         first_name?: string;
         email?: string;
@@ -5509,8 +5384,8 @@ async function startServer() {
       const fn = typeof first_name === "string" ? first_name.trim() : "";
       const em = typeof email === "string" ? email.trim().toLowerCase() : "";
       const key = typeof issue_key === "string" ? issue_key.trim() : "";
-      if (!fn || !em) {
-        return res.status(400).json({ ok: false, error: "First name and email are required" });
+      if (!fn || !isValidEmail(em)) {
+        return res.status(400).json({ ok: false, error: "First name and valid email are required" });
       }
       if (!isPapaFunnelIssueTag(key)) {
         return res.status(400).json({ ok: false, error: "Choose the option that best describes where things stand" });
@@ -5542,7 +5417,7 @@ async function startServer() {
 
       const intakeId = Number(result.lastInsertRowid);
       try {
-        syncIntakeSubmissionToCrmLead(db, {
+        const crmLead = syncIntakeSubmissionToCrmLead(db, {
           intakeId,
           first_name: fn,
           email: em,
@@ -5554,10 +5429,12 @@ async function startServer() {
           source: "web",
           invited_by: "papa_funnel_intake",
         });
+        db.prepare("INSERT INTO tasks (lead_id,title,due_date) VALUES (?, ?, date('now'))").run(crmLead.lead_id,"Review new website request and verify consent before responding");
       } catch (crmErr) {
         console.error("[crm] papa funnel sync failed:", crmErr);
       }
 
+      void sendAdminNotification({event_type: "papa_homepage_intake", subject: "Papa Life website request awaiting review", summary: "A website request was saved. Review the private CRM and consent before responding.", payload: { intake_id: intakeId } });
       res.json({ ok: true, id: intakeId, issue_key: key });
     } catch (err) {
       console.error("Papa intake error:", err);
@@ -5565,8 +5442,11 @@ async function startServer() {
     }
   });
 
-  app.post("/api/papa-lead", async (req, res) => {
+  app.post("/api/papa-lead", papaAiRateLimit(8, 15 * 60 * 1000), async (req, res) => {
     try {
+      const origin = req.get("origin");
+      if (origin && !allowedAiOrigins.has(origin)) return res.status(403).json({ok:false,error:"Use the Papa Life website request form."});
+      if (String(req.body?.website || "").trim()) return res.status(400).json({ok:false,error:"Unable to accept this request."});
       const body = req.body as Record<string, unknown>;
       const answers =
         body.answers && typeof body.answers === "object" && !Array.isArray(body.answers)
@@ -5604,8 +5484,8 @@ async function startServer() {
       const child_type = get("child_type") || null;
       const relationship_status = get("relationship_status") || null;
 
-      if (!first_name || !email) {
-        return res.status(400).json({ ok: false, error: "First name and email are required" });
+      if (!first_name || !isValidEmail(email)) {
+        return res.status(400).json({ ok: false, error: "First name and valid email are required" });
       }
 
       const situationParts = [
@@ -5654,7 +5534,7 @@ async function startServer() {
 
       const intakeId = Number(result.lastInsertRowid);
       try {
-        syncIntakeSubmissionToCrmLead(db, {
+        const crmLead = syncIntakeSubmissionToCrmLead(db, {
           intakeId,
           first_name,
           email,
@@ -5666,45 +5546,14 @@ async function startServer() {
           source: "web",
           invited_by: "papa_lead_assessment",
         });
+        db.prepare("INSERT INTO tasks (lead_id,title,due_date) VALUES (?, ?, date('now'))").run(crmLead.lead_id,"Review new website request and verify consent before responding");
       } catch (crmErr) {
         console.error("[crm] papa_lead sync failed:", crmErr);
       }
 
-      try {
-        const ghlCredentials = resolveGhlCredentials(db);
-        if (ghlCredentials) {
-          const [contactFirstName, ...contactLastNameParts] = first_name.split(/\s+/);
-          const tagValue = (value: string) =>
-            value
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "_")
-              .replace(/^_+|_+$/g, "");
-          const result = await ghlUpsertContactWithTags(
-            {
-              firstName: contactFirstName || first_name,
-              lastName: contactLastNameParts.join(" ") || undefined,
-              email,
-              phone,
-              source: "papalifecoach.com relationship assessment",
-              tags: [
-                "papa_lead_assessment",
-                "relationship_assessment",
-                relationship_status ? `relationship_${tagValue(relationship_status)}` : "",
-                child_type ? `child_${tagValue(child_type)}` : "",
-              ],
-            },
-            ghlCredentials
-          );
-          if (!result.ok) {
-            console.error("[ghl] papa_lead tag sync failed:", result.error);
-          }
-        } else {
-          console.warn("[ghl] papa_lead tag sync skipped: no GHL credentials configured");
-        }
-      } catch (ghlErr) {
-        console.error("[ghl] papa_lead tag sync failed:", ghlErr);
-      }
-
+      // Private CRM review only; do not automatically enroll anonymous/unverified
+      // check-in identities through the previously installed nurture tags.
+      void sendAdminNotification({event_type: "papa_checkin_request", subject: "Papa Life website request awaiting review", summary: "A website request was saved. Review the private CRM and consent before responding.", payload: { intake_id: intakeId } });
       res.json({ ok: true, id: intakeId });
     } catch (err) {
       console.error("Papa lead error:", err);
@@ -5840,9 +5689,13 @@ async function startServer() {
     }
   });
 
-  app.post(["/api/papa-ai/assessment", "/api/ai/assessment"], async (req, res) => {
+  app.post(["/api/papa-ai/assessment", "/api/ai/assessment"], papaAiRateLimit(8, 15 * 60 * 1000), async (req, res) => {
     try {
-      const lead = normalizePapaAiLead(req.body?.lead);
+      const origin = req.get("origin");
+      if (origin && !allowedAiOrigins.has(origin)) return res.status(403).json({ok:false,error:"Use the Papa Life website request form."});
+      const rawLead = normalizePapaAiLead(req.body?.lead);
+      const permission = papaIntakeDecision({...req.body?.lead, consent:req.body?.consent ?? req.body?.lead?.consent});
+      const lead = permission.ok ? rawLead : {first_name:"",email:"",phone:""};
       const sourcePage = cleanPublicText(req.body?.source_page || req.body?.sourcePage || req.get("referer"), 500);
       const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers : [];
       const answers = rawAnswers.map((answer: Record<string, unknown>) => ({
@@ -5903,7 +5756,7 @@ async function startServer() {
         }
 
         try {
-          syncIntakeSubmissionToCrmLead(db, {
+          const crmLead = syncIntakeSubmissionToCrmLead(db, {
             intakeId: Number(result.lastInsertRowid),
             first_name: lead.first_name || "Papa Life Visitor",
             email: lead.email || null,
@@ -5915,42 +5768,17 @@ async function startServer() {
             source: "web",
             invited_by: "papa_ai_assessment",
           });
+          db.prepare("INSERT INTO tasks (lead_id,title,due_date) VALUES (?, ?, date('now'))").run(crmLead.lead_id,"Review assessment and verify consent before responding");
         } catch (crmErr) {
           console.error("[crm] papa_ai assessment sync failed:", crmErr);
         }
 
-        if (lead.email) {
-          await syncPapaAiContactToGhl({
-            first_name: lead.first_name || "Papa Life Visitor",
-            email: lead.email,
-            phone: lead.phone || null,
-            source: "papalifecoach.com Papa Life AI assessment",
-            tags: [
-              "papa_lead_assessment",
-              "papa_ai_assessment",
-              `focus_${report.focus_pillar}`,
-              `strength_${report.strength_pillar}`,
-            ],
-          });
-        }
-
+        // Retain locally for review; unverified assessment input must not trigger
+        // automatic HighLevel nurture or overwrite contact records.
         await sendAdminNotification({
           event_type: "papa_ai_assessment",
-          subject: `Papa Life AI assessment: ${lead.first_name || "Papa Life Visitor"}`,
-          summary: [
-            "A Papa Life AI assessment was submitted.",
-            "",
-            `Name: ${lead.first_name || "Papa Life Visitor"}`,
-            lead.email ? `Email: ${lead.email}` : null,
-            lead.phone ? `Phone: ${lead.phone}` : null,
-            `Focus pillar: ${report.focus_pillar}`,
-            `Strength pillar: ${report.strength_pillar}`,
-            sourcePage ? `Source page: ${sourcePage}` : null,
-            "",
-            report.summary,
-          ]
-            .filter(Boolean)
-            .join("\n"),
+          subject: "Papa Life AI assessment awaiting review",
+          summary: "A Papa Life assessment request was saved. Review consent and contact identity in the private CRM before any outreach.",
           payload: {
             lead,
             source_page: sourcePage,
@@ -5964,7 +5792,7 @@ async function startServer() {
       res.json({
         ok: true,
         report,
-        cta: report.focus_pillar === "Presence" ? "Join the next Tuesday Papa Life Live Show" : "Become a Papa Life Member",
+        cta: "Explore the self-paced Papa Life resources",
       });
     } catch (err) {
       console.error("[papa-ai] assessment failed:", err);
@@ -5998,9 +5826,15 @@ async function startServer() {
     }
   });
 
-  app.post(["/api/papa-ai/lead", "/api/ai/leads"], async (req, res) => {
+  async function savePublicPapaLead(req: Request, res: Response) {
     try {
+      const origin = req.get("origin");
+      if (origin && !allowedAiOrigins.has(origin)) return res.status(403).json({ok:false,error:"Use the Papa Life website request form."});
+      const decision = papaIntakeDecision(req.body || {});
+      if (!decision.ok) return res.status(decision.status).json({ok:false,error:decision.error});
       const lead = normalizePapaAiLead(req.body);
+      const priorPhones = lead.phone ? db.prepare("SELECT email, phone FROM intake_submissions WHERE phone IS NOT NULL").all() as Array<{email:string|null;phone:string|null}> : [];
+      const phoneConflict = hasConflictingPhone(lead.phone, lead.email, priorPhones);
       const offer = cleanPublicText(req.body?.offer, 120) || "Papa Life AI Coach";
       const sourcePage = cleanPublicText(req.body?.source_page || req.body?.sourcePage || req.get("referer"), 500);
       const conversationSummary = cleanPublicText(req.body?.conversation_summary || req.body?.conversationSummary, 1000);
@@ -6012,7 +5846,7 @@ async function startServer() {
       const followUpStatus = ["Private Conversation", "Courses"].includes(interest)
         ? "priority_follow_up"
         : "standard_follow_up";
-      if (actionCoachLead && !Boolean(req.body?.consent?.marketing)) {
+      if (actionCoachLead && !decision.reply && !decision.marketing) {
         return res.status(400).json({ ok: false, error: "Follow-up consent is required" });
       }
       if (!lead.first_name || !lead.email) {
@@ -6021,18 +5855,17 @@ async function startServer() {
       if (!isValidEmail(lead.email)) {
         return res.status(400).json({ ok: false, error: "A valid email is required" });
       }
-      if (actionCoachLead) {
-        const duplicate = db
-          .prepare(
-            `SELECT id FROM papa_ai_interactions
-             WHERE mode = 'lead' AND email = ?
-               AND conversation_summary LIKE 'Action Coach |%'
-               AND created_at >= datetime('now', '-24 hours')
-             LIMIT 1`
-          )
-          .get(lead.email) as { id: number } | undefined;
-        if (duplicate) return res.json({ ok: true, id: duplicate.id, duplicate: true });
-      }
+      // Retry of the same request must not create a second lead, alert or GHL upsert.
+      const requestFingerprint = createHash("sha256").update(JSON.stringify({
+        name:lead.first_name,email:lead.email,phone:lead.phone,offer,sourcePage,conversationSummary,
+        assessmentResult,interest,ctaSelected,source,reply:decision.reply,continuity:decision.continuity,marketing:decision.marketing,sms:decision.sms,
+      })).digest("hex");
+      const duplicate = db.prepare(
+        `SELECT id FROM intake_submissions WHERE lower(email) = ?
+         AND json_valid(answers_json) AND json_extract(answers_json,'$.request_fingerprint') = ?
+         AND created_at >= datetime('now', '-24 hours') LIMIT 1`
+      ).get(lead.email, requestFingerprint) as { id: number } | undefined;
+      if (duplicate) return res.json({ ok: true, id: duplicate.id, duplicate: true, received: true });
       const result = db
         .prepare(
           `INSERT INTO intake_submissions (first_name, email, phone, situation, routed_pillar, disconnected_pillar, vision, answers_json)
@@ -6055,8 +5888,13 @@ async function startServer() {
             cta_selected: ctaSelected || null,
             conversation_summary: conversationSummary,
             follow_up_status: followUpStatus,
-            consent_marketing: Boolean(req.body?.consent?.marketing),
-            consent_captured_at: cleanPublicText(req.body?.consent?.captured_at, 80) || null,
+            consent_marketing: decision.marketing,
+            consent_reply: decision.reply,
+            consent_continuity: decision.continuity,
+            consent_sms: decision.sms,
+            phone_conflict: phoneConflict,
+            request_fingerprint: requestFingerprint,
+            consent_captured_at: new Date().toISOString(),
             assessment_result: assessmentResult,
             submitted_at: new Date().toISOString(),
           })
@@ -6084,8 +5922,10 @@ async function startServer() {
           vision: `${interest} follow-up requested (${followUpStatus})`,
           source: "web",
           invited_by: actionCoachLead ? "papa_life_action_coach" : "papa_ai_lead",
-          consent_marketing: actionCoachLead && Boolean(req.body?.consent?.marketing),
+          consent_marketing: decision.marketing,
+           consent_transactional: decision.reply,
         });
+        db.prepare("INSERT INTO tasks (lead_id, title, due_date) VALUES (?, ?, date('now'))").run(crmLead.lead_id, phoneConflict ? "Review possible duplicate/spam request before any outreach" : "Review new website request and consent before responding");
         if (actionCoachLead) {
           const tags = [
             "papa_life_action_coach_lead",
@@ -6115,39 +5955,13 @@ async function startServer() {
         assessment_result: assessmentResult,
       });
 
-      await syncPapaAiContactToGhl({
-        first_name: lead.first_name,
-        email: lead.email,
-        phone: lead.phone || null,
-        source: actionCoachLead ? "papalifecoach.com Papa Life Action Coach" : "papalifecoach.com Papa Life AI lead",
-        tags: actionCoachLead
-          ? [
-              "Papa Life Action Coach Lead",
-              `Action Coach Interest ${interest}`,
-              `Action Coach ${followUpStatus}`,
-              ctaSelected ? `Action Coach CTA ${ctaSelected}` : "",
-            ]
-          : ["papa_ai_lead", "papa_life_ai", offer ? `offer_${offer}` : ""],
-      });
-
+      // Public contact identities and phone numbers are not verified. Keep the
+      // request in the private CRM for human/owner review, never auto-upsert GHL.
+      // This prevents a reused number from overwriting a different person's contact.
       await sendAdminNotification({
         event_type: actionCoachLead ? "papa_life_action_coach_lead" : "papa_ai_lead",
-        subject: `${actionCoachLead ? "Papa Life Action Coach" : "Papa Life AI"} lead: ${lead.first_name}`,
-        summary: [
-          `A visitor requested a ${actionCoachLead ? "Papa Life Action Coach" : "Papa Life AI"} follow-up.`,
-          "",
-          `Name: ${lead.first_name}`,
-          `Email: ${lead.email}`,
-          lead.phone ? `Phone: ${lead.phone}` : null,
-          `Offer: ${offer}`,
-          `Interest: ${interest}`,
-          ctaSelected ? `CTA selected: ${ctaSelected}` : null,
-          `Follow-up status: ${followUpStatus}`,
-          sourcePage ? `Source page: ${sourcePage}` : null,
-          conversationSummary ? `Conversation: ${conversationSummary}` : null,
-        ]
-          .filter(Boolean)
-          .join("\n"),
+        subject: "Papa Life request awaiting intake review",
+        summary: "A Papa Life request was received. Review the private CRM and verify identity/consent before responding." + (phoneConflict ? " Reused phone number: review required." : ""),
         payload: {
           lead,
           offer,
@@ -6156,17 +5970,18 @@ async function startServer() {
           source: actionCoachLead ? "Papa Life Action Coach" : "Papa Life AI Coach",
           follow_up_status: followUpStatus,
           source_page: sourcePage,
-          conversation_summary: conversationSummary,
+          phone_conflict: phoneConflict,
           intake_id: intakeId,
         },
       });
 
-      res.json({ ok: true, id: intakeId, follow_up_status: followUpStatus });
+      res.json({ ok: true, id: intakeId, received: true, follow_up_status: phoneConflict ? "review_required" : followUpStatus });
     } catch (err) {
       console.error("[papa-ai] lead failed:", err);
       res.status(500).json({ ok: false, error: "Failed to save lead" });
     }
-  });
+    }
+  app.post(["/api/papa-ai/lead", "/api/ai/leads"], papaAiRateLimit(8, 15 * 60 * 1000), savePublicPapaLead);
 
   app.get("/api/admin/papa-ai/action-coach-summary", requireAuth, (req, res) => {
     const requestedDate = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
@@ -6245,8 +6060,11 @@ async function startServer() {
 
   // ── Strategist intake (public) ────────────────────────────────────────────
 
-  app.post("/api/intake", (req, res) => {
+  app.post("/api/intake", papaAiRateLimit(8, 15 * 60 * 1000), (req, res) => {
     try {
+      const origin = req.get("origin");
+      if (origin && !allowedAiOrigins.has(origin)) return res.status(403).json({ok:false,error:"Use the Papa Life website request form."});
+      if (String(req.body?.website || "").trim()) return res.status(400).json({ok:false,error:"Unable to accept this request."});
       const body = req.body as Record<string, unknown>;
       const schemaRows = db
         .prepare(
@@ -6302,7 +6120,7 @@ async function startServer() {
       if (!first_name || !situation || !routed_pillar) {
         return res.status(400).json({ ok: false, error: "Name, situation, and primary pillar are required" });
       }
-      if (!email && !phone) {
+      if ((email && !isValidEmail(email)) || (!email && !phone)) {
         return res.status(400).json({ ok: false, error: "Please provide at least one contact method: email or phone" });
       }
 
@@ -6330,7 +6148,7 @@ async function startServer() {
 
       const intakeId = Number(result.lastInsertRowid);
       try {
-        syncIntakeSubmissionToCrmLead(db, {
+        const crmLead = syncIntakeSubmissionToCrmLead(db, {
           intakeId,
           first_name,
           email: email || null,
@@ -6341,10 +6159,12 @@ async function startServer() {
           vision,
           source: "web",
         });
+        db.prepare("INSERT INTO tasks (lead_id,title,due_date) VALUES (?, ?, date('now'))").run(crmLead.lead_id,"Review new website request and verify consent before responding");
       } catch (crmErr) {
         console.error("[crm] sync intake to lead failed:", crmErr);
       }
 
+      void sendAdminNotification({event_type: "papa_general_intake", subject: "Papa Life website request awaiting review", summary: "A website request was saved. Review the private CRM and consent before responding.", payload: { intake_id: intakeId } });
       res.json({ ok: true, id: result.lastInsertRowid, pillar: routed_pillar });
     } catch (err) {
       console.error("Intake error:", err);

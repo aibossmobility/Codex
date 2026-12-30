@@ -1,4 +1,5 @@
 import OracleResults from "@/components/OracleResults";
+import CommunicationDigestCard from "@/components/CommunicationDigestCard";
 import PersonalAlbumPlayer from "@/components/PersonalAlbumPlayer";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -389,6 +390,7 @@ export default function AiBossMobile() {
             </CardContent>
           </Card>
         )}
+        {mission && <CommunicationDigestCard />}
         <OracleResults />
         <PersonalAlbumPlayer brand="papa" />
         <Card className="border-brand-yellow/30 bg-[#111]">

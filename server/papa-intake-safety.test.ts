@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { papaIntakeDecision, hasConflictingPhone } from "./papa-intake-safety.ts";
+const valid = {first_name:"Fictional QA", email:"check@example.invalid", consent:{reply:true}};
+assert.equal(papaIntakeDecision(valid).ok,true);
+assert.equal(papaIntakeDecision({...valid,consent:{}}).ok,false);
+assert.equal(papaIntakeDecision({...valid,email:"invalid"}).ok,false);
+assert.equal(papaIntakeDecision({...valid,website:"bot"}).ok,false);
+assert.equal(papaIntakeDecision({...valid,phone:"4155550101"}).ok,false);
+assert.equal(papaIntakeDecision({...valid,phone:"4155550101",sms_consent:true}).ok,true);
+assert.equal(papaIntakeDecision({...valid,phone:"123",sms_consent:true}).ok,false);
+const memory=papaIntakeDecision({...valid,consent:{continuity:true}});
+assert.equal(memory.ok,true);
+if(memory.ok) assert.equal(memory.syncGhl,false);
+assert.equal(hasConflictingPhone("+1 415 555 0101","new@example.invalid",[{email:"old@example.invalid",phone:"(415) 555-0101"}]),true);
+assert.equal(hasConflictingPhone("+1 415 555 0101","old@example.invalid",[{email:"old@example.invalid",phone:"(415) 555-0101"}]),false);
+console.log("10 isolated intake safety checks passed");

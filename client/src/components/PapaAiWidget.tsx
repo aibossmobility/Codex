@@ -190,7 +190,7 @@ export function PapaAiWidget({ autoOpen = false, className }: PapaAiWidgetProps)
           source: "Papa Life Action Coach",
           source_page: sourcePage(),
           conversation_summary: buildConversationSummary(messages),
-          consent: { marketing: true, captured_at: new Date().toISOString() },
+          consent: { reply: true, marketing: false, captured_at: new Date().toISOString() },
         }),
       });
       const json = await response.json();

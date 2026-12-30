@@ -184,7 +184,7 @@ export function BrianDigitalTwin({ autoOpen = false, className }: { autoOpen?: b
           source: "Brian Digital Twin — Relationship Aware",
           source_page: window.location.href,
           conversation_summary: summarize(messages, relationship, firstName),
-          consent: { marketing: relationship.commercial, captured_at: new Date().toISOString() },
+          consent: { continuity: true, reply: relationship.commercial, marketing: false, captured_at: new Date().toISOString() },
         }),
       });
       const json = await response.json();

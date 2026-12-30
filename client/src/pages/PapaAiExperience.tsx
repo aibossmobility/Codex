@@ -21,7 +21,6 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
-  CalendarDays,
   CheckCircle2,
   Heart,
   Library,
@@ -38,7 +37,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 
-type Mode = "coach" | "assessment" | "resource" | "tuesday" | "membership" | "prayer" | "bible-study";
+type Mode = "coach" | "assessment" | "resource" | "membership" | "prayer" | "bible-study";
 
 type ResourceItem = {
   title: string;
@@ -62,7 +61,7 @@ type LeadContact = {
 
 const papaPillars: PapaPillar[] = ["Presence", "Authority", "Purpose", "Alignment"];
 const SMS_CONSENT_TEXT =
-  "By submitting this form, you agree to receive text messages from Papa Life regarding digital coaching resources, educational resources, reminders, and account notifications. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. SMS consent is not shared with third parties.";
+  "If you check this box, you agree to receive text messages from Papa Life regarding digital coaching resources, educational resources, reminders, and account notifications. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. SMS consent is not shared with third parties.";
 
 type AssessmentQuestion = {
   id: string;
@@ -138,13 +137,6 @@ const localResources: ResourceItem[] = [
     description: "Score the relationship across the PAPA pillars and find the first place to focus.",
     path: "/assessment",
   },
-  {
-    title: "Papa Life Tuesday Live",
-    type: "Live Show",
-    pillar: "General",
-    description: "Bring a question into Tuesday Live and receive follow-up resources.",
-    path: "/tuesday",
-  },
 ];
 
 const fallbackQuestions: AssessmentQuestion[] = [
@@ -190,12 +182,6 @@ const relatedLinks: Array<{ title: string; copy: string; Icon: LucideIcon; href:
     href: "/audio.html",
   },
   {
-    title: "Tuesday Live",
-    copy: "Ask before Tuesday or submit during the live show.",
-    Icon: CalendarDays,
-    href: "/tuesday-live",
-  },
-  {
     title: "Courses",
     copy: "Move from one answer into a guided Papa Life path.",
     Icon: Users,
@@ -213,11 +199,6 @@ const modeCopy: Record<Mode, { title: string; prompt: string; icon: typeof Bot }
     title: "Resource Finder",
     prompt: "What kind of help are you looking for?",
     icon: Search,
-  },
-  tuesday: {
-    title: "Tuesday Live",
-    prompt: "What question should Brian answer before or during Tuesday Live?",
-    icon: CalendarDays,
   },
   membership: {
     title: "Courses",
@@ -244,7 +225,6 @@ const modeCopy: Record<Mode, { title: string; prompt: string; icon: typeof Bot }
 function currentModeFromPath(location: string): Mode {
   const path = location.replace(/\/$/, "") || "/";
   if (path === "/resources" || path === "/books" || path === "/podcast") return "resource";
-  if (path === "/tuesday-live") return "tuesday";
   if (path === "/courses") return "membership";
   return "coach";
 }
@@ -259,9 +239,6 @@ function localReply(mode: Mode, text: string) {
   }
   if (mode === "membership") {
     return "Papa Life courses help fathers move beyond one emotional moment. It gives you structure, lessons, reflection, and brotherhood around Presence, Authority, Purpose, and Alignment. Start with the free assessment, then move into membership when you are ready for steady practice.";
-  }
-  if (mode === "tuesday") {
-    return "That is a strong Tuesday Live question. Bring it as one clear sentence: what should a father do when he wants repair, but his adult child is not ready? The teaching should start with humility, move through Presence, and end with one practical step.";
   }
   if (mode === "resource") {
     return "Start with one resource, not ten. If the issue is distance, begin with Presence. If the issue is control or respect, begin with Authority. If the issue is apology or values, begin with Alignment. A strong first step is Give. Listen. Love. Serve. or the PAPA Framework Guide.";
@@ -311,7 +288,7 @@ function LeadFields({
 }) {
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
         <Input
           value={lead.first_name}
           onChange={(event) => setLead((current) => ({ ...current, first_name: event.target.value }))}
@@ -653,60 +630,48 @@ function LeadOffer({ lead, setLead }: {
   lead: LeadContact;
   setLead: React.Dispatch<React.SetStateAction<LeadContact>>;
 }) {
-  const [offer, setOffer] = useState("Free Assessment");
+  const [offer, setOffer] = useState("2-Minute Fatherhood Check-In");
+  const [replyConsent, setReplyConsent] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const phoneNeedsConsent = Boolean(lead.phone.trim() && !lead.sms_consent);
-
+  const valid = Boolean(lead.first_name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email.trim()) && replyConsent && !phoneNeedsConsent);
   async function saveLead() {
-    if (phoneNeedsConsent) return;
+    if (!valid || saving || saved) return;
+    setSaving(true); setError("");
     try {
       const response = await fetch("/api/ai/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...lead, offer }),
+        body: JSON.stringify({ ...lead, offer, website: honeypot, source_page: window.location.pathname,
+          consent: {reply: true, marketing: false} }),
       });
-      if (!response.ok) throw new Error("Lead endpoint unavailable");
-    } catch {
-      try {
-        const response = await fetch("/api/intake", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            first_name: lead.first_name,
-            email: lead.email,
-            phone: lead.phone,
-            situation: `Papa Life AI lead requested: ${offer}`,
-            routed_pillar: "AI Coach",
-            disconnected_pillar: null,
-            vision: "Visitor requested follow-up from the Papa Life AI experience.",
-          }),
-        });
-        if (!response.ok) throw new Error("Legacy intake unavailable");
-      } catch {
-        const savedLeads = JSON.parse(window.localStorage.getItem("papaLifeAiLeads") || "[]");
-        savedLeads.push({ ...lead, offer, created_at: new Date().toISOString() });
-        window.localStorage.setItem("papaLifeAiLeads", JSON.stringify(savedLeads.slice(-20)));
-      }
-    }
-    setSaved(true);
+      const result = await response.json();
+      if (!response.ok || !result.ok || !result.received) throw new Error(result.error || "Your request was not saved. Please try again.");
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Your request was not saved. Please try again.");
+    } finally {setSaving(false);}
   }
 
   return (
     <section className="rounded-2xl border border-brand-yellow/25 bg-brand-yellow/8 p-5 md:p-7">
-      <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr] lg:items-end">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:items-end">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-yellow">Stay connected</p>
           <h2 className="mt-2 text-3xl font-extrabold">Receive the next Papa Life step.</h2>
           <p className="mt-3 text-white/65">Choose what you want, and the site will save the request for follow-up.</p>
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <LeadFields lead={lead} setLead={setLead} />
           <p className="text-xs leading-relaxed text-white/48">
             By sending your next step request, you allow Papa Life to save your contact details and context
             so Brian's team can follow up. Do not submit private crisis, medical, legal, or emergency information here.
           </p>
           <div className="flex flex-wrap gap-2">
-            {["Free Assessment", "Give Listen Love Serve", "Tuesday Live Show", "Newsletter", "Courses", "Free Chapter"].map((item) => (
+            {["2-Minute Fatherhood Check-In", "Give Listen Love Serve", "Newsletter", "Courses", "Free Chapter"].map((item) => (
               <button
                 key={item}
                 type="button"
@@ -721,13 +686,17 @@ function LeadOffer({ lead, setLead }: {
               </button>
             ))}
           </div>
+          <div aria-hidden="true" style={{display:"none"}}><label>Website<input tabIndex={-1} autoComplete="off" value={honeypot} onChange={event=>setHoneypot(event.target.value)} /></label></div>
+          <label className="flex gap-2 text-sm"><input type="checkbox" checked={replyConsent} onChange={event=>setReplyConsent(event.target.checked)} />I agree to a one-time email response about this request. This does not enroll me in marketing or SMS.</label>
+          {error && <p role="alert" className="text-red-300">{error}</p>}
+          {saved && <p role="status">Your request was received for review. No subscription has been created.</p>}
           <Button
             type="button"
             onClick={saveLead}
-            disabled={phoneNeedsConsent}
+            disabled={!valid || saving || saved}
             className="min-h-12 rounded-full bg-primary px-6 font-extrabold text-black hover:bg-primary/90"
           >
-            {saved ? "Saved" : "Send My Next Step"}
+            {saved ? "Received" : saving ? "Sending…" : "Send My Next Step"}
             <Mail className="ml-2 h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
@@ -834,7 +803,7 @@ export default function PapaAiExperience() {
       <PageMeta
         canonicalPath={pagePath}
         title="Papa Life AI Coach | Biblical Fatherhood Coaching"
-        description="Ask the Papa Life AI Coach for practical, biblical guidance for fathers of adult children. Includes assessment, resources, prayer, Bible study, Tuesday Live support, and course guidance."
+        description="Ask the Papa Life AI Coach for practical, biblical guidance for fathers of adult children. Includes assessment, resources, prayer, Bible study, and course guidance."
         keywords="Papa Life AI Coach, fathers of adult children, biblical fatherhood coaching, PAPA Framework, fatherhood assessment"
       />
 
@@ -860,7 +829,7 @@ export default function PapaAiExperience() {
         )}
         <section className="border-b border-white/10 bg-gradient-to-b from-white/[0.04] to-black py-12 md:py-18">
           <div className="container">
-            <div className="grid gap-8 lg:grid-cols-[1.05fr_.95fr] lg:items-start">
+            <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] lg:items-start">
               <div>
                 <Badge className="bg-brand-yellow text-black">Papa Life AI Experience</Badge>
                 <h1 className="mt-5 max-w-4xl text-4xl font-extrabold md:text-6xl">
@@ -894,7 +863,7 @@ export default function PapaAiExperience() {
         </section>
 
         <section id="live-brian-twin" className="container scroll-mt-24 py-8 md:py-12">
-          <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,.72fr)_minmax(420px,1.28fr)]">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)]">
             <div className="pt-2">
               <Badge className="bg-brand-yellow text-black">Same Brain · Live Video</Badge>
               <h2 className="mt-4 text-3xl font-extrabold md:text-4xl">Talk face-to-face with Brian’s Digital AI.</h2>
@@ -911,14 +880,14 @@ export default function PapaAiExperience() {
 
         <section id="papa-ai-chat" className="container scroll-mt-24 py-8 md:py-12">
           <Tabs value={activeMode} onValueChange={(value) => setActiveMode(value as Mode)} className="gap-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 md:grid-cols-4 lg:grid-cols-7">
-              {(["coach", "assessment", "resource", "tuesday", "membership", "prayer", "bible-study"] as Mode[]).map((mode) => {
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 md:grid-cols-3 lg:grid-cols-6">
+              {(["coach", "assessment", "resource", "membership", "prayer", "bible-study"] as Mode[]).map((mode) => {
                 const Icon = modeCopy[mode].icon;
                 return (
                   <TabsTrigger
                     key={mode}
                     value={mode}
-                    className="min-h-12 rounded-xl border border-white/10 bg-card/70 px-3 py-3 text-white data-[state=active]:border-brand-yellow data-[state=active]:bg-brand-yellow data-[state=active]:text-black"
+                    className="min-h-12 min-w-0 whitespace-normal break-words rounded-xl border border-white/10 bg-card/70 px-2 sm:px-3 py-3 text-white data-[state=active]:border-brand-yellow data-[state=active]:bg-brand-yellow data-[state=active]:text-black"
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     {modeCopy[mode].title}
@@ -935,9 +904,6 @@ export default function PapaAiExperience() {
             </TabsContent>
             <TabsContent value="resource">
               <ChatMode mode="resource" lead={lead} setLead={setLead} />
-            </TabsContent>
-            <TabsContent value="tuesday">
-              <ChatMode mode="tuesday" lead={lead} setLead={setLead} />
             </TabsContent>
             <TabsContent value="membership">
               <ChatMode mode="membership" lead={lead} setLead={setLead} />
@@ -971,7 +937,7 @@ export default function PapaAiExperience() {
         </section>
 
         <section className="border-t border-white/10 py-12">
-          <div className="container grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+          <div className="container grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {relatedLinks.map(({ title, copy, Icon, href }) => {
               return (
                 <a key={title} href={href} className="rounded-xl border border-white/10 bg-card/60 p-5 hover:border-brand-yellow/50">

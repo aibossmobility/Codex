@@ -2,7 +2,7 @@ import OracleResults from "@/components/OracleResults";
 import PersonalAlbumPlayer from "@/components/PersonalAlbumPlayer";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { Activity, BarChart3, Brain, CalendarDays, CheckCircle2, ClipboardList, CircleAlert, Clock3, ExternalLink, Laptop, Loader2, Mail, Mic, Mic2, RefreshCw, Send, ShieldCheck, Smartphone, Users } from "lucide-react";
+import { Landmark, Disc3, Activity, BarChart3, Brain, CalendarDays, CheckCircle2, ClipboardList, CircleAlert, Clock3, ExternalLink, Laptop, Loader2, Mail, Mic, Mic2, RefreshCw, Send, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -362,6 +362,18 @@ export default function AiBossMobile() {
             <p className="mt-2 max-w-2xl text-sm text-white/75">Your private home for fatherhood conversations, relationship follow-ups, and the PAPA journey: Presence → Authority → Purpose → Alignment.</p>
             <a href="https://ai.bossmobilelifecoach.com/ai-boss-os" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs text-white/70 underline">Open AI Boss Mobility OS — separate technology dashboard ↗</a>
           </div>
+        </section>
+        <section aria-label="Executive shortcuts" className="grid grid-cols-2 gap-3">
+          <a href="https://hq.bossmobilelifecoach.com/executive-hq" className="flex min-w-0 flex-col gap-2 rounded-xl border border-brand-yellow/50 bg-[#171d19] p-4 text-brand-yellow no-underline focus-visible:outline focus-visible:outline-2">
+            <Landmark className="h-10 w-10" aria-hidden="true" />
+            <span className="break-words font-bold">Executive HQ</span>
+            <span className="text-xs text-white/80">Business results</span>
+          </a>
+          <a href="https://hq.bossmobilelifecoach.com/executive-hq?view=music" className="flex min-w-0 flex-col gap-2 rounded-xl border border-green-600/60 bg-[#171d19] p-4 text-green-300 no-underline focus-visible:outline focus-visible:outline-2">
+            <Disc3 className="h-10 w-10" aria-hidden="true" />
+            <span className="break-words font-bold">Music Operations</span>
+            <span className="text-xs text-white/80">Albums and results</span>
+          </a>
         </section>
         {mission && (
           <Card className="mx-auto w-full max-w-sm border-brand-yellow/40 bg-[#151515]">

@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import {digestPrefix,parseDigest,newestDigest,summarizeDigest,safeSourceLink} from './communication-digest';
+const data={date:'2026-12-30',checkedAt:'2026-12-30T20:00:00Z',sources:[{channel:'Email',state:'checked',detail:'Sent and inbox reviewed'},{channel:'Social',state:'unavailable',detail:'Sign in needed'}],events:[{id:'test-a',channel:'Email',person:'Example',inbound:'Question',reply:'Answer',actor:'Assistant',state:'replied',url:'https://example.com/thread'},{id:'test-b',channel:'Email',person:'Other',inbound:'Question',state:'needs_reply'}]};
+const note=(v:unknown)=>digestPrefix+JSON.stringify(v);
+const d=parseDigest(note(data),data.date)!; assert.ok(d); assert.deepEqual(summarizeDigest(d),{replies:1,awaiting:1,noReply:0,limited:1});
+assert.equal(parseDigest(note(data),'2026-12-29'),null); assert.equal(parseDigest(note({...data,events:[data.events[0],data.events[0]]}),data.date),null);assert.equal(parseDigest(note({...data,events:[{...data.events[0],reply:''}]}),data.date),null);assert.equal(safeSourceLink('javascript:alert(1)'),undefined);assert.equal(safeSourceLink('https://secret:password@example.com'),undefined);assert.equal(newestDigest([{note:'normal note',created_at:''},{note:note(data),created_at:''}],data.date)?.events.length,2);assert.equal(newestDigest([],data.date),null);console.log('Communication digest validation passed');
+
+const a={...data,part:1,parts:2,events:[data.events[0]]};const b={...data,part:2,parts:2,events:[data.events[1]]};const merged=newestDigest([{note:note(a),created_at:''},{note:note(b),created_at:''}],data.date)!;assert.equal(merged.events.length,2);assert.equal(summarizeDigest(newestDigest([{note:note(a),created_at:''}],data.date)!).limited,2);

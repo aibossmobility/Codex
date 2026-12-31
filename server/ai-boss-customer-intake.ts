@@ -4,6 +4,7 @@
 import type Database from "better-sqlite3";
 import {randomBytes,createHash,randomUUID} from "node:crypto";
 import { fixedServiceTemplates,type ClientBrief } from "./fixed-service-draft-worker";
+import { captureAiBossIntakeAttribution } from "./ai-boss-sales-attribution";
 
 type Code=keyof typeof fixedServiceTemplates;
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex");
@@ -12,6 +13,7 @@ const allowed=(v:string)=>typeof v==="string"&&v.trim().length>=8&&v.length<=800
 export type CustomerIntake={
  productCode:Code;email:string;brief:ClientBrief;
  acceptedTerms:boolean;
+ attribution?:unknown;
 };
 export function initializeCustomerIntake(db:Database.Database){
  db.exec(`CREATE TABLE IF NOT EXISTS ai_boss_customer_intakes (
@@ -46,9 +48,12 @@ export function createCustomerIntake(db:Database.Database,input:CustomerIntake){
  ...(input.brief.expectedHoursSavedPerMonth===undefined?{}:{expectedHoursSavedPerMonth:input.brief.expectedHoursSavedPerMonth}),
  ...(input.brief.hourlyCostUsd===undefined?{}:{hourlyCostUsd:input.brief.hourlyCostUsd}),
  ...(input.brief.estimatedMonthlyToolCostUsd===undefined?{}:{estimatedMonthlyToolCostUsd:input.brief.estimatedMonthlyToolCostUsd})});
- db.prepare(`INSERT INTO ai_boss_customer_intakes
- (id,token_hash,email,product_code,expected_cents,brief_json,terms_accepted_at)
- VALUES(?,?,?,?,?,?,datetime('now'))`).run(id,sha(token),email,input.productCode,config.cents,brief);
+ db.transaction(()=>{
+  db.prepare(`INSERT INTO ai_boss_customer_intakes
+   (id,token_hash,email,product_code,expected_cents,brief_json,terms_accepted_at)
+   VALUES(?,?,?,?,?,?,datetime('now'))`).run(id,sha(token),email,input.productCode,config.cents,brief);
+  captureAiBossIntakeAttribution(db,id,input.attribution);
+ })();
  return {intakeId:id,privateStatusToken:token,brand:"ai-boss-mobility" as const,
   product:config.title,priceCents:config.cents,state:"awaiting_payment" as const,
   paymentVerified:false,checkoutReady:false};
